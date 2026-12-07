@@ -27,3 +27,6 @@ py -m http.server 8765 --bind 127.0.0.1
 
 Откройте `http://127.0.0.1:8765/Diagrams/LogicalView/` в браузере. На GitHub HTML-файлы отображаются как исходный код; PNG доступны для просмотра прямо в репозитории.
 
+## Диаграммы Use Cases
+
+[XMI](Diagrams/UseCasesAll/XMI_Export), [нативный проект EA](Models/Casebook-Holmes-UseCase-All.eapx)
