@@ -8,3 +8,8 @@
 
   Откройте файл в Enterprise Architect. Диаграммы содержат редактируемые элементы и связи. Экспорты находятся в \[`Diagrams/LogicalView`]	(../Diagrams/LogicalView), PNG — в [`Images/LogicalView`](../Images/LogicalView).
 
+* `Casebook-Holmes-UseCase-All.eapx` — Use Cases, восемнадцать диаграмм для всего проекта.
+
+  Откройте файл в Enterprise Architect. Диаграммы содержат редактируемые элементы и связи. Экспорты находятся в \[`Diagrams/UseCasesAll`]	(../Diagrams/UseCasesAll), PNG — в [`Images/UseCasesAll`](../Images/UseCasesAll).
+
+
