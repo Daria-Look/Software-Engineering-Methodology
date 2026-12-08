@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1252"?>
-<XMI xmi.version="1.1" xmlns:UML="omg.org/UML1.3" timestamp="2026-12-08 00:33:33">
+<XMI xmi.version="1.1" xmlns:UML="omg.org/UML1.3" timestamp="2026-12-08 13:29:25">
 	<XMI.header>
 		<XMI.documentation>
 			<XMI.exporter>Enterprise Architect</XMI.exporter>
@@ -84,7 +84,6 @@
 								<UML:TaggedValue tag="ea_sourceID" value="4"/>
 								<UML:TaggedValue tag="ea_targetID" value="6"/>
 								<UML:TaggedValue tag="$ea_xref_property" value="$XREFPROP=$XID={3B036914-0000-4000-8000-B67A553781DF}$XID;$NAM=Stereotypes$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=include;@ENDSTEREO;$DES;$CLT={078C7974-EBF5-4bf3-BB06-BC5DFBD94338}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=2;"/>
 								<UML:TaggedValue tag="virtualInheritance" value="0"/>
 								<UML:TaggedValue tag="mb" value=" &#xA;«include»"/>
 							</UML:ModelElement.taggedValue>
@@ -198,7 +197,6 @@
 								<UML:TaggedValue tag="ea_sourceID" value="4"/>
 								<UML:TaggedValue tag="ea_targetID" value="8"/>
 								<UML:TaggedValue tag="$ea_xref_property" value="$XREFPROP=$XID={829DAC5F-0000-4000-8000-7F53AD5FFA17}$XID;$NAM=Stereotypes$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=include;@ENDSTEREO;$DES;$CLT={23461671-8BAB-4de7-9997-D27DB8C7E92F}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=2;"/>
 								<UML:TaggedValue tag="virtualInheritance" value="0"/>
 								<UML:TaggedValue tag="mb" value=" &#xA;«include»"/>
 							</UML:ModelElement.taggedValue>
@@ -237,7 +235,6 @@
 								<UML:TaggedValue tag="ea_targetType" value="UseCase"/>
 								<UML:TaggedValue tag="ea_sourceID" value="3"/>
 								<UML:TaggedValue tag="ea_targetID" value="4"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=2;"/>
 								<UML:TaggedValue tag="virtualInheritance" value="0"/>
 							</UML:ModelElement.taggedValue>
 							<UML:Association.connection>
@@ -281,7 +278,6 @@
 								<UML:TaggedValue tag="ea_sourceID" value="10"/>
 								<UML:TaggedValue tag="ea_targetID" value="4"/>
 								<UML:TaggedValue tag="$ea_xref_property" value="$XREFPROP=$XID={CEE943DF-C750-4955-B2E2-2192709B155B}$XID;$NAM=MOFProps$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$BEH=extensionLocation$BEH;$PAR=0$PAR;$DES=-1;0;0$DES;$CLT={55EB8E77-4730-4d34-AAE9-2793B6C96D26}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;$XREFPROP=$XID={36900D1C-0000-4000-8000-6F4665CE5F4B}$XID;$NAM=Stereotypes$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=extend;@ENDSTEREO;$DES;$CLT={55EB8E77-4730-4d34-AAE9-2793B6C96D26}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=1;"/>
 								<UML:TaggedValue tag="mb" value=" &#xA;«extend»"/>
 								<UML:TaggedValue tag="mt" value="&#1087;&#1086; &#1088;&#1077;&#1096;&#1077;&#1085;&#1080;&#1102; &#1086;&#1090;&#1074;&#1077;&#1090;&#1089;&#1090;&#1074;&#1077;&#1085;&#1085;&#1086;&#1075;&#1086; (&#1044;&#1077;&#1090;&#1077;&#1082;&#1090;&#1080;&#1074;)"/>
 							</UML:ModelElement.taggedValue>
@@ -326,7 +322,6 @@
 								<UML:TaggedValue tag="ea_sourceID" value="9"/>
 								<UML:TaggedValue tag="ea_targetID" value="4"/>
 								<UML:TaggedValue tag="$ea_xref_property" value="$XREFPROP=$XID={30D51DD4-AA45-49a3-803E-EEE42DB7A17E}$XID;$NAM=MOFProps$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$BEH=extensionLocation$BEH;$PAR=0$PAR;$DES=-1;0;0$DES;$CLT={6C42C64A-3E52-49d5-9E41-3E1449CCD8B6}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;$XREFPROP=$XID={5C8C15F4-0000-4000-8000-1EE770644B35}$XID;$NAM=Stereotypes$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=extend;@ENDSTEREO;$DES;$CLT={6C42C64A-3E52-49d5-9E41-3E1449CCD8B6}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=1;"/>
 								<UML:TaggedValue tag="virtualInheritance" value="0"/>
 								<UML:TaggedValue tag="mb" value=" &#xA;«extend»"/>
 								<UML:TaggedValue tag="mt" value="&#1085;&#1077; &#1079;&#1072;&#1087;&#1086;&#1083;&#1085;&#1077;&#1085;&#1099; &#1086;&#1073;&#1103;&#1079;&#1072;&#1090;&#1077;&#1083;&#1100;&#1085;&#1099;&#1077; &#1087;&#1086;&#1083;&#1103;"/>
@@ -372,7 +367,6 @@
 								<UML:TaggedValue tag="ea_sourceID" value="11"/>
 								<UML:TaggedValue tag="ea_targetID" value="4"/>
 								<UML:TaggedValue tag="$ea_xref_property" value="$XREFPROP=$XID={44FB969C-900F-4dc8-9110-7361716E76C0}$XID;$NAM=MOFProps$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$BEH=extensionLocation$BEH;$PAR=0$PAR;$DES=-1;0;0$DES;$CLT={8C5BD045-59B9-4ed9-AA7C-2D31B914A789}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;$XREFPROP=$XID={D596517F-0000-4000-8000-98F928FBB19C}$XID;$NAM=Stereotypes$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=extend;@ENDSTEREO;$DES;$CLT={8C5BD045-59B9-4ed9-AA7C-2D31B914A789}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=1;"/>
 								<UML:TaggedValue tag="virtualInheritance" value="0"/>
 								<UML:TaggedValue tag="mb" value=" &#xA;«extend»"/>
 								<UML:TaggedValue tag="mt" value="&#1087;&#1086;&#1089;&#1083;&#1077; &#1089;&#1086;&#1079;&#1076;&#1072;&#1085;&#1080;&#1103; &#1076;&#1077;&#1083;&#1072;"/>
@@ -419,7 +413,6 @@
 								<UML:TaggedValue tag="ea_sourceID" value="4"/>
 								<UML:TaggedValue tag="ea_targetID" value="5"/>
 								<UML:TaggedValue tag="$ea_xref_property" value="$XREFPROP=$XID={5DAC4302-0000-4000-8000-1E30CA473D51}$XID;$NAM=Stereotypes$NAM;$TYP=connector property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=include;@ENDSTEREO;$DES;$CLT={9926D811-E60B-4736-BC3D-51E2D92B9FCF}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=2;"/>
 								<UML:TaggedValue tag="virtualInheritance" value="0"/>
 								<UML:TaggedValue tag="mb" value=" &#xA;«include»"/>
 							</UML:ModelElement.taggedValue>
@@ -458,7 +451,6 @@
 								<UML:TaggedValue tag="ea_targetType" value="UseCase"/>
 								<UML:TaggedValue tag="ea_sourceID" value="2"/>
 								<UML:TaggedValue tag="ea_targetID" value="4"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=2;"/>
 								<UML:TaggedValue tag="virtualInheritance" value="0"/>
 							</UML:ModelElement.taggedValue>
 							<UML:Association.connection>
@@ -573,7 +565,7 @@
 						</UML:Actor>
 						<UML:Comment name="&#1055;&#1086;&#1089;&#1090;&#1091;&#1089;&#1083;&#1086;&#1074;&#1080;&#1103;:" xmi.id="EAID_AD2A182D_C89D_4d62_8712_72440AE3D681" visibility="public" namespace="EAPK_27BC71F4_6DE8_47f5_812A_8D4E4E3BFE73">
 							<UML:ModelElement.taggedValue>
-								<UML:TaggedValue tag="documentation" value="&#1055;&#1086;&#1089;&#1090;&#1091;&#1089;&#1083;&#1086;&#1074;&#1080;&#1103;:&#xA;1. &#1057;&#1086;&#1079;&#1076;&#1072;&#1085;&#1086; &#1076;&#1077;&#1083;&#1086; &#1089;&#1086; &#1089;&#1090;&#1072;&#1090;&#1091;&#1089;&#1086;&#1084; «&#1053;&#1086;&#1074;&#1086;&#1077;», &#1091;&#1085;&#1080;&#1082;&#1072;&#1083;&#1100;&#1085;&#1099;&#1084; &#1085;&#1086;&#1084;&#1077;&#1088;&#1086;&#1084; &#1080; &#1076;&#1072;&#1090;&#1086;&#1081; &#1086;&#1090;&#1082;&#1088;&#1099;&#1090;&#1080;&#1103;.&#xA;2. &#1054;&#1090;&#1074;&#1077;&#1090;&#1089;&#1090;&#1074;&#1077;&#1085;&#1085;&#1099;&#1081; &#1087;&#1086;&#1083;&#1100;&#1079;&#1086;&#1074;&#1072;&#1090;&#1077;&#1083;&#1100; &#1076;&#1086;&#1087;&#1091;&#1097;&#1077;&#1085; &#1082; &#1076;&#1077;&#1083;&#1091;.&#xA;3. &#1044;&#1077;&#1081;&#1089;&#1090;&#1074;&#1080;&#1077; &#1079;&#1072;&#1087;&#1080;&#1089;&#1072;&#1085;&#1086; &#1074; &#1078;&#1091;&#1088;&#1085;&#1072;&#1083; &#1072;&#1091;&#1076;&#1080;&#1090;&#1072;."/>
+								<UML:TaggedValue tag="documentation" value="&#1055;&#1086;&#1089;&#1090;&#1091;&#1089;&#1083;&#1086;&#1074;&#1080;&#1103;:&#xA;1. &#1057;&#1086;&#1079;&#1076;&#1072;&#1085;&#1086; &#1076;&#1077;&#1083;&#1086; &#1089; &#1091;&#1085;&#1080;&#1082;&#1072;&#1083;&#1100;&#1085;&#1099;&#1084; &#1085;&#1086;&#1084;&#1077;&#1088;&#1086;&#1084; &#1080; &#1076;&#1072;&#1090;&#1086;&#1081; &#1086;&#1090;&#1082;&#1088;&#1099;&#1090;&#1080;&#1103;.&#xA;2. &#1054;&#1090;&#1074;&#1077;&#1090;&#1089;&#1090;&#1074;&#1077;&#1085;&#1085;&#1099;&#1081; &#1087;&#1086;&#1083;&#1100;&#1079;&#1086;&#1074;&#1072;&#1090;&#1077;&#1083;&#1100; &#1076;&#1086;&#1087;&#1091;&#1097;&#1077;&#1085; &#1082; &#1076;&#1077;&#1083;&#1091;.&#xA;3. &#1044;&#1077;&#1081;&#1089;&#1090;&#1074;&#1080;&#1077; &#1079;&#1072;&#1087;&#1080;&#1089;&#1072;&#1085;&#1086; &#1074; &#1078;&#1091;&#1088;&#1085;&#1072;&#1083; &#1072;&#1091;&#1076;&#1080;&#1090;&#1072;."/>
 								<UML:TaggedValue tag="isSpecification" value="false"/>
 								<UML:TaggedValue tag="ea_stype" value="Note"/>
 								<UML:TaggedValue tag="ea_ntype" value="0"/>
@@ -581,7 +573,7 @@
 								<UML:TaggedValue tag="isActive" value="false"/>
 								<UML:TaggedValue tag="package" value="EAPK_27BC71F4_6DE8_47f5_812A_8D4E4E3BFE73"/>
 								<UML:TaggedValue tag="date_created" value="2026-11-29 12:00:00"/>
-								<UML:TaggedValue tag="date_modified" value="2026-11-29 12:00:00"/>
+								<UML:TaggedValue tag="date_modified" value="2026-12-08 13:28:58"/>
 								<UML:TaggedValue tag="gentype" value="&lt;none&gt;"/>
 								<UML:TaggedValue tag="tagged" value="0"/>
 								<UML:TaggedValue tag="package_name" value="UC-01 &#1057;&#1086;&#1079;&#1076;&#1072;&#1090;&#1100; &#1076;&#1077;&#1083;&#1086;"/>
@@ -705,7 +697,6 @@
 								<UML:TaggedValue tag="ea_targetType" value="UseCase"/>
 								<UML:TaggedValue tag="ea_sourceID" value="2"/>
 								<UML:TaggedValue tag="ea_targetID" value="11"/>
-								<UML:TaggedValue tag="privatedata5" value="SX=0;SY=0;EX=0;EY=0;EDGE=2;"/>
 								<UML:TaggedValue tag="virtualInheritance" value="0"/>
 							</UML:ModelElement.taggedValue>
 							<UML:Association.connection>
