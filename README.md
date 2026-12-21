@@ -30,3 +30,7 @@ py -m http.server 8765 --bind 127.0.0.1
 ## Диаграммы Use Cases
 
 [IMG](Images/UseCasesAll), [XMI](Diagrams/UseCasesAll/XMI_Export), [нативный проект EA](Models/Casebook-Holmes-UseCase-All.eapx)
+
+## Основа ПО 
+[Прототип ПО (1 семестр)](Prototype (1 semester)/methodology-soft-main)
+[Макет UI (2 семестр)](UI/Casebook-Holmes-UI.html) 
