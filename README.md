@@ -35,6 +35,6 @@ py -m http.server 8765 --bind 127.0.0.1
 
 ## Основа ПО
 
-[Прототип ПО (1 семестр)](Prototype_%281_semester%29/methodology-soft-main)
+[Прототип ПО (1 семестр)](Prototype_%281_semester%29/methodology-soft-main), 
 [Макет UI (2 семестр)](UI/Casebook-Holmes-UI.html)
 
