@@ -38,3 +38,20 @@ py -m http.server 8765 --bind 127.0.0.1
 [Прототип ПО (1 семестр)](Prototype_%281_semester%29/methodology-soft-main), 
 [Макет UI (2 семестр)](UI/Casebook-Holmes-UI.html)
 
+
+## Документы
+
+[Монодокумент](https://docs.google.com/document/d/1RRH4OU3H435SYjQ9ndi-mw25HqT4zTX6WE0rlcO9q7g/edit?usp=sharing)
+
+Монодокумент включает в себя:
+* Vision проекта DIMS “Casebook Holmes”.
+* Software Requirements Specification проекта DIMS “Casebook Holmes”.
+* Use Case Specification проекта DIMS “Casebook Holmes”.
+* Software Development Plan проекта DIMS “Casebook Holmes”.
+* Glossary проекта DIMS “Casebook Holmes”.
+* Business Case проекта DIMS “Casebook Holmes”.
+* Glossary проекта DIMS “Casebook Holmes”.
+* Risk List проекта DIMS “Casebook Holmes”.
+* Software Architecture Document проекта DIMS “Casebook Holmes”.
+* Test plan
+* Use Cases all
