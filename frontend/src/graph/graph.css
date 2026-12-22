@@ -1,0 +1,85 @@
+.diagram { overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) auto }
+.board { display: contents }
+.stage {
+  grid-area: 1 / 1 / 2 / -1;
+  border-bottom: 1px solid var(--line);
+  height: clamp(410px, 48vh, 610px);
+  overflow: clip;
+  position: relative;
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.stage:focus-visible { outline-offset: -3px }
+.stage.moving, .stage.moving .node { cursor: grabbing }
+.board-controls {
+  grid-area: 2 / 2;
+  padding: 3px 8px;
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.board-controls span { width: 41px; text-align: center }
+.plane { position: absolute; top: 50%; left: 50%; width: 0; height: 0 }
+.wires { pointer-events: none; position: absolute; inset: 0; overflow: visible }
+.wires line, .wires > path { stroke: var(--accent); stroke-width: 1.8; opacity: .8; fill: none; stroke-linejoin: round }
+.wires .belonging { stroke: var(--border); stroke-dasharray: 6 6; stroke-width: 1.6 }
+.wires .highlight { stroke-width: 2.8; opacity: 1 }
+.node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  gap: 12px;
+  padding: 8px 12px;
+  text-align: left;
+  justify-content: flex-start;
+  box-shadow: 0 2px 3px #12284911;
+  touch-action: none;
+  cursor: grab;
+}
+.node > span { min-width: 0 }
+.node small { display: block; font-size: 12px; margin-bottom: 2px }
+.node b { display: -webkit-box; line-height: 1.24; font-weight: 600; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.node > svg { color: var(--accent) }
+.node.PERSON svg, .node.INTERVIEW svg { color: var(--warn) }
+.node.LOCATION svg { color: var(--good) }
+.node.HYPOTHESIS svg { color: var(--danger) }
+.node.CASE { background: var(--bar); border-color: var(--bar); color: #fff }
+.node.CASE:hover { background: #244575 }
+.node.CASE svg, .node.CASE small { color: var(--gold) }
+.node[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent); z-index: 1 }
+.node:is(:hover, :focus-visible) { z-index: 2 }
+.legend { grid-area: 2 / 1; display: flex; padding: 12px 18px; gap: 10px 24px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--subtle) }
+.legend span:first-child { margin-right: auto }
+.legend :is(.solid,.dashed)::before { content: ''; vertical-align: middle; display: inline-block; width: 32px; border-top: 2px solid var(--accent); margin-right: 9px }
+.legend .dashed::before { border-color: var(--border); border-style: dashed none none }
+.node-detail { margin-top: 16px }
+.node-detail .prose { max-height: 240px; overflow-y: auto }
+.relation-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px }
+.relation-head > div { min-width: 0 }
+.relations { padding: 0; list-style: none }
+.relations li { display: flex; gap: 6px 20px; flex-wrap: wrap; justify-content: space-between; font-size: 14px; align-items: center; padding-block: 14px; overflow-wrap: anywhere }
+.relations li + li { border-top: 1px solid var(--line) }
+.relations li:first-child { padding-top: 0 }
+.relations li:last-child { padding-bottom: 0 }
+.relation-meta { display: inline-flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; color: var(--subtle) }
+.SUPPORTS { color: var(--good) }
+.REFUTES { color: var(--danger) }
+.relation-form + .relation-form, .fact-picker + .relation-form { padding-top: 18px; border-top: 1px solid var(--line) }
+.fact-options { overflow-y: auto; max-height: 260px; margin-inline: -4px; padding: 4px }
+.fact-option { flex-direction: row; font-weight: 400; gap: 14px; justify-content: space-between; align-items: center; padding-block: 7px }
+.fact-option + .fact-option { border-top: 1px solid var(--line) }
+.fact-option select { width: 178px; flex: none; font-size: 14px }
+.conflict { padding: 16px; background: var(--warn-bg); color: var(--warn) }
+@media (max-width: 640px) {
+  .node-actions { width: 100% }
+  .node-actions button { padding-inline: 8px; font-size: 13px; flex: 1 1 120px }
+  .board-controls { grid-area: 2 / 1 / 3 / -1; justify-self: center }
+  .stage { height: min(62dvh, 480px) }
+  .legend { grid-area: 3 / 1 / 4 / -1; padding: 2px 12px 10px; text-align: center; justify-content: center }
+  .legend span:first-child { width: 100% }
+  .fact-option { align-items: stretch; flex-direction: column; gap: 6px }
+  .fact-option select { width: 100% }
+}
