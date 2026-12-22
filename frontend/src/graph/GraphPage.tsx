@@ -104,6 +104,7 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
   useTitle(title)
   const analysis = state.data
   const graph = view.data
+  const needsFilter = graph && graph.total > graph.limit && !type && !term
   if (!analysis) return <Wait state={state} />
 
   const canLink = writable && analysis.subjects.length > 1
@@ -166,16 +167,20 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
       </div>}
     </div>}
     {tab === 'board' && <>
-      {graph && graph.total > graph.limit && <div className="graph-pages">
+      {graph && graph.total > graph.limit && !needsFilter && <div className="graph-pages">
         <span>На графе не более {graph.limit} объектов. Уточните поиск или перейдите на другую страницу.</span>
         <Pager page={{ ...graph, size: graph.limit, items: graph.nodes }} onChange={change} />
       </div>}
       {graph && graph.version !== analysis.version && !state.loading && !view.loading && <div className="notice caution">
         Граф обновился. <button className="link" onClick={reload}>Показать изменения</button>
       </div>}
-      {!graph ? <Wait state={view} /> : !graph.nodes.length && (type || q) ?
+      {!graph ? <Wait state={view} /> : needsFilter ?
+        <div className="notice caution" role="status">
+          В деле {plural(graph.total, ['объект', 'объекта', 'объектов'])}. Граф вмещает до {graph.limit}.
+          Выберите тип объекта или введите название в поиске.
+        </div> : !graph.nodes.length && (type || q) ?
         <Empty title="Объекты не найдены">
-          <button className="link" onClick={() => { search(''); filter(''); change(0) }}>Показать весь граф</button>
+          <button className="link" onClick={() => { search(''); filter(''); change(0) }}>Сбросить фильтры</button>
         </Empty> :
         <NodeMap base={base} graph={graph} analysis={analysis} active={active} select={select}
           connect={canLink ? source => edit({ type: 'link', source }) : undefined} />}

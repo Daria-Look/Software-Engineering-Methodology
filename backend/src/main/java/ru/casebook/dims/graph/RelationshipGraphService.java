@@ -45,12 +45,16 @@ public class RelationshipGraphService {
         var graph = graphs.findByCaseId(caseId);
         var kind = type == null ? "" : type.name();
         var term = q.strip();
+        int total = graphs.countNodes(caseId, kind, term);
+        if (total > LIMIT && type == null && term.isEmpty()) {
+            return new Graph(graph.version(), List.of(), List.of(), total, 0, LIMIT);
+        }
         var visible = graphs.nodes(caseId, kind, term, LIMIT, (long) page * LIMIT).stream()
                 .map(n -> new Node(n.ref(), n.getLabel(), n.getDetail(), n.getVersion())).toList();
         var ids = visible.stream().map(Node::ref).collect(Collectors.toSet());
         var edges = relationships.findByGraphIdOrderById(graph.id()).stream().map(Relationship::view)
                 .filter(e -> ids.contains(e.source()) && ids.contains(e.target())).toList();
-        return new Graph(graph.version(), visible, edges, graphs.countNodes(caseId, kind, term), page, LIMIT);
+        return new Graph(graph.version(), visible, edges, total, page, LIMIT);
     }
 
     public Analysis analysis(Actor actor, long caseId) {

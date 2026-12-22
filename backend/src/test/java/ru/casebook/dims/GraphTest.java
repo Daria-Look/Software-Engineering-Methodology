@@ -66,15 +66,21 @@ class GraphTest extends ApiTest {
                 """, id);
         var graph = read(path, detective.token());
         assertThat(graph.path("total").asInt()).isEqualTo(202);
-        assertThat(graph.path("nodes").size()).isEqualTo(200);
-        assertThat(read(path + "?page=1", detective.token()).path("nodes").size()).isEqualTo(2);
+        assertThat(graph.path("nodes")).isEmpty();
+        assertThat(graph.path("relationships")).isEmpty();
+        assertThat(read(path + "?page=1", detective.token()).path("nodes")).isEmpty();
+        assertThat(read(path + "?type=LOCATION", detective.token()).path("nodes").size()).isEqualTo(200);
+        assertThat(read(path + "?type=LOCATION&page=1", detective.token()).path("nodes").size()).isOne();
         assertThat(read(path + "?q=201", detective.token()).path("nodes").size()).isOne();
+        db.update("delete from incident_scenes where case_id = ? and address in ('Лондон 200', 'Лондон 201')", id);
+        graph = read(path, detective.token());
+        assertThat(graph.path("nodes").size()).isEqualTo(200);
         var source = graph.at("/nodes/1/ref");
         var valid = Map.of("source", source, "target", graph.at("/nodes/0/ref"), "relationshipType", "Адрес",
                 "confidence", 0.75, "importance", "MEDIUM");
         var invalid = Map.of("source", source, "target", Map.of("type", "CASE", "id", other), "relationshipType", "Адрес",
                 "confidence", 1, "importance", "LOW");
         call(post(path), detective.token(), Map.of("expectedVersion", 0, "relationships", List.of(valid, invalid)), 400);
-        assertThat(read(path, detective.token()).get("relationships").size()).isZero();
+        assertThat(read(path, detective.token()).get("relationships")).isEmpty();
     }
 }
