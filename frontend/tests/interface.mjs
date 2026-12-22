@@ -117,6 +117,11 @@ async function graph() {
   await click('[aria-label="Показать весь граф"]')
   await click('.node.EVIDENCE')
   await textIn('.node-detail h2', 'Отпечаток пальца')
+  await driver.wait(() => driver.executeScript(() => {
+    const heading = document.querySelector('.node-detail h2')
+    const description = document.querySelector('.node-detail .prose')
+    return heading.getBoundingClientRect().top >= 0 && description.getBoundingClientRect().bottom <= innerHeight
+  }), timeout, 'Карточка выбранного узла должна быть видна без ручной прокрутки')
   await checkWidth()
   await click('.crumb a[href^="#/cases/"]')
 }
@@ -161,7 +166,10 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
     assert.equal((await all('.subject a')).length, 1)
     await click('.subject a')
     const terms = [title, 'Ларец пропал из закрытой витрины', 'Отпечаток пальца', DETECTIVE.fullName]
-    await downloadReport(await approve(terms), terms)
+    const sha = await approve(terms)
+    await textIn('.report-controls [role=status]', 'Утверждён')
+    assert.equal((await all('.toast')).length, 0, 'Уведомление не должно перекрывать отчёт')
+    await downloadReport(sha, terms)
     await verifyControls()
     await logout()
   })

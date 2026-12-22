@@ -72,7 +72,7 @@
 .legend :is(.solid,.dashed)::before { content: ''; vertical-align: middle; display: inline-block; width: 32px; border-top: 2px solid var(--accent); margin-right: 9px }
 .legend .dashed::before { border-color: var(--border); border-style: dashed none none }
 .node-detail { margin-top: 16px }
-.node-detail .prose { max-height: 240px; overflow-y: auto }
+.node-detail .prose { max-height: 240px; overflow-y: auto; scroll-margin-bottom: var(--gap) }
 .relation-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px }
 .relation-head > div { min-width: 0 }
 .scene-matches .relation-head > div { flex: 1 1 180px; overflow-wrap: anywhere }

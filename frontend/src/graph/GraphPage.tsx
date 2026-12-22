@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EvidenceEditor } from '../evidence/Editor'
 import { dateTime, detailPath, plural, query } from '../format'
 import { useDebounced, useLoad, useTitle } from '../hooks'
@@ -47,6 +47,7 @@ function NodeMap({ graph, base, analysis, select, active, connect }: {
   graph: Graph; base: string; analysis: Analysis; active?: NodeRef; select: (ref: NodeRef) => void
   connect?: (ref: NodeRef, target?: NodeRef) => void
 }) {
+  const description = useRef<HTMLParagraphElement>(null)
   const current = graph.nodes.find(n => active && key(n.ref) === key(active)) ?? graph.nodes[0]
   if (!current) return <Empty title="Объекты не найдены" />
   const edges = analysis.relationships.filter(edge => matches(edge, current.ref))
@@ -54,7 +55,10 @@ function NodeMap({ graph, base, analysis, select, active, connect }: {
   return <>
     <div className="card diagram">
       <Board key={graph.nodes.map(n => key(n.ref)).join(',')} graph={graph} active={current}
-        membership={membership} select={n => select(n.ref)} />
+        membership={membership} select={node => {
+          select(node.ref)
+          requestAnimationFrame(() => description.current?.scrollIntoView({ block: 'nearest' }))
+        }} />
       <div className="legend">
         <span>Показано {graph.nodes.length} из {graph.total} · {plural(graph.relationships.length, ['связь', 'связи', 'связей'])}</span>
         {membership && <span className="dashed">Входит в дело</span>}
@@ -69,7 +73,7 @@ function NodeMap({ graph, base, analysis, select, active, connect }: {
           {connect && <button onClick={() => connect(current.ref)}><Icon name="link" />Связать</button>}
         </div>
       </div>
-      <p className="prose">{current.detail}</p>
+      <p className="prose" ref={description}>{current.detail}</p>
       {!!edges.length && <EdgeList base={base} analysis={analysis} edges={edges} />}
       {connect && current.ref.type === 'EVIDENCE' && <SceneMatches key={analysis.version} base={base}
         evidenceId={current.ref.id} choose={target => connect(current.ref, target)} />}
