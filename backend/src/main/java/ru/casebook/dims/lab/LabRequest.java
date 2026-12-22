@@ -52,6 +52,12 @@ public class LabRequest extends Versioned {
         status = Status.IN_PROGRESS;
     }
 
+    void returnToQueue(Instant now) {
+        if (status == Status.COMPLETED) throw ApiException.conflict("Экспертиза уже завершена");
+        task.returnToLab(now);
+        status = Status.CREATED;
+    }
+
     void finish(long analyst, String conclusion, Instant now) {
         if (status != Status.IN_PROGRESS) throw ApiException.conflict("Сначала примите запрос в работу");
         if (task.assigneeId() == null || task.assigneeId() != analyst) throw ApiException.forbidden();

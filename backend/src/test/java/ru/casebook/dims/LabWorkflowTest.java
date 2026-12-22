@@ -6,14 +6,89 @@ import org.springframework.mock.web.MockMultipartFile;
 import ru.casebook.dims.task.TaskService;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 class LabWorkflowTest extends ApiTest {
+    @Test
+    void releasesUnfinishedWorkWhenTheAnalystIsBlockedAndKeepsTheOriginalAuthor() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var first = employee(admin, "LAB_ANALYST");
+        var second = employee(admin, "LAB_ANALYST");
+        long id = investigation(detective, first, second);
+        var base = "/api/cases/" + id;
+        var path = base + "/labs/";
+        var completed = create(base + "/evidence", detective.token(), evidenceData());
+        var previous = create(base + "/labs", detective.token(), labInput(completed.path("id").asLong()));
+        var done = path + previous.get("id");
+        change(done + "/accept", first.token(), Map.of("version", 0));
+        create(done + "/result", first.token(), Map.of("version", 1, "conclusion", "Латунь"));
+
+        var pending = create(base + "/evidence", detective.token(), evidenceData());
+        var request = create(base + "/labs", detective.token(), labInput(pending.path("id").asLong()));
+        var current = path + request.get("id");
+        change(current + "/accept", first.token(), Map.of("version", 0));
+        assertThat(read("/api/labs", second.token())).isEmpty();
+
+        call(delete("/api/admin/users/" + first.id() + "?version=0"), admin, null, 204);
+        call(get("/api/labs"), first.token(), null, 401);
+        var queue = read("/api/labs", second.token());
+        assertThat(queue).hasSize(1);
+        assertThat(queue.at("/0/id")).isEqualTo(request.get("id"));
+        assertThat(queue.at("/0/taskId")).isEqualTo(request.get("taskId"));
+        assertThat(queue.at("/0/status").asText()).isEqualTo("CREATED");
+        assertThat(queue.at("/0/taskStatus").asText()).isEqualTo("ASSIGNED");
+        assertThat(queue.at("/0/analystId").isNull()).isTrue();
+        assertThat(read("/api/notifications", second.token()).toString()).containsOnlyOnce("LAB_REQUEUED");
+        call(put(current + "/accept"), second.token(), Map.of("version", 1), 409);
+        var accepted = change(current + "/accept", second.token(), Map.of("version", queue.at("/0/version")));
+        var result = create(current + "/result", second.token(),
+                Map.of("version", accepted.get("version"), "conclusion", "Медь"));
+        assertThat(result.at("/result/analystId").asLong()).isEqualTo(second.id());
+        var reports = read("/api/labs?caseId=" + id, detective.token());
+        assertThat(reports).hasSize(2);
+        assertThat(reports.at("/0/result/analystId").asLong()).isEqualTo(first.id());
+        assertThat(reports.at("/0/result/conclusion").asText()).isEqualTo("Латунь");
+    }
+
+    @Test
+    void lossOfOneGrantReleasesOnlyThatAssignmentAndRoleChangeRespectsClosedCases() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var first = employee(admin, "LAB_ANALYST");
+        var second = employee(admin, "LAB_ANALYST");
+        long left = investigation(detective, first, second);
+        long right = investigation(detective, first, second);
+        for (long id : new long[]{left, right}) {
+            var base = "/api/cases/" + id;
+            var evidence = create(base + "/evidence", detective.token(), evidenceData());
+            var input = labInput(evidence.path("id").asLong());
+            input.put("analystId", first.id());
+            create(base + "/labs", detective.token(), input);
+        }
+        var user = "/api/admin/users/" + first.id() + "/access";
+        var queue = "/api/labs?caseId=";
+        change(user, admin, Map.of("role", "LAB_ANALYST", "caseIds", List.of(right), "version", 0));
+        assertThat(read(queue + left, second.token())).hasSize(1);
+        assertThat(read(queue + right, second.token())).isEmpty();
+        var status = "/api/cases/" + right + "/status";
+        change(status, detective.token(), Map.of("status", "CLOSED", "version", 0, "confirmPending", true));
+        change(user, admin, Map.of("role", "ASSISTANT", "caseIds", List.of(right), "version", 1));
+        assertThat(read(queue + right, detective.token()).at("/0/analystId").asLong()).isEqualTo(first.id());
+        assertThat(read(queue + right, second.token())).isEmpty();
+        change(status, detective.token(), Map.of("status", "IN_PROGRESS", "version", 1));
+        assertThat(read(queue + right, second.token())).hasSize(1);
+        assertThat(read(queue + right, second.token()).at("/0/analystId").isNull()).isTrue();
+    }
+
     @Test
     void separatesTheDetectivesAssessmentFromTheAnalystsConclusionAndInvalidatesOldPreviews() throws Exception {
         var admin = login("admin");
@@ -160,27 +235,44 @@ class LabWorkflowTest extends ApiTest {
         var path = "/api/cases/" + id;
         var evidence = create(path + "/evidence", detective.token(), evidenceData());
         var input = labInput(evidence.path("id").asLong());
+        Callable<Integer> create = () -> mvc.perform(post(path + "/labs")
+                        .header("Authorization", "Bearer " + detective.token())
+                        .contentType("application/json").content(json.writeValueAsBytes(input)))
+                .andReturn().getResponse().getStatus();
+        assertThat(race(create, create)).containsExactlyInAnyOrder(201, 409);
+
+        var queue = read("/api/labs", analyst.token());
+        assertThat(queue).hasSize(1);
+        var url = path + "/labs/" + queue.at("/0/id") + "/accept";
+        var statuses = race(() -> claim(url, analyst), () -> claim(url, second));
+        assertThat(statuses).containsExactlyInAnyOrder(200, 404);
+        var owner = statuses.get(0) == 200 ? analyst : second;
+        var other = statuses.get(0) == 200 ? second : analyst;
+        assertThat(read("/api/labs", other.token())).isEmpty();
+        assertThat(read("/api/labs", owner.token()).at("/0/analystId").asLong()).isEqualTo(owner.id());
+    }
+
+    private int claim(String path, Staff analyst) throws Exception {
+        return mvc.perform(put(path).header("Authorization", "Bearer " + analyst.token())
+                        .contentType("application/json").content(json.writeValueAsBytes(Map.of("version", 0))))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private List<Integer> race(Callable<Integer> one, Callable<Integer> two) throws Exception {
         var pool = Executors.newFixedThreadPool(2);
-        var start = new CountDownLatch(1);
+        var start = new CyclicBarrier(2);
         try {
-            java.util.concurrent.Callable<Integer> create = () -> {
-                start.await();
-                var request = post(path + "/labs").header("Authorization", "Bearer " + detective.token())
-                        .contentType("application/json").content(json.writeValueAsBytes(input));
-                return mvc.perform(request).andReturn().getResponse().getStatus();
-            };
-            var first = pool.submit(create);
-            var next = pool.submit(create);
-            start.countDown();
-            assertThat(java.util.List.of(first.get(), next.get())).containsExactlyInAnyOrder(201, 409);
+            var first = pool.submit(() -> {
+                start.await(10, TimeUnit.SECONDS);
+                return one.call();
+            });
+            var second = pool.submit(() -> {
+                start.await(10, TimeUnit.SECONDS);
+                return two.call();
+            });
+            return List.of(first.get(60, TimeUnit.SECONDS), second.get(60, TimeUnit.SECONDS));
         } finally {
             pool.shutdownNow();
         }
-        var queue = read("/api/labs", analyst.token());
-        assertThat(queue.size()).isOne();
-        var claim = path + "/labs/" + queue.at("/0/id") + "/accept";
-        change(claim, analyst.token(), Map.of("version", 0));
-        call(put(claim), second.token(), Map.of("version", 0), 404);
-        assertThat(read("/api/labs", second.token()).size()).isZero();
     }
 }

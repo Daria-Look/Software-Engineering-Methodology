@@ -16,6 +16,18 @@ public interface LabRequestRepository extends JpaRepository<LabRequest, Long> {
 
     Optional<LabRequest> findByEvidenceIdAndStatusNot(long evidenceId, LabRequest.Status status);
 
+    @Query("""
+            select distinct l.caseId from LabRequest l
+            where l.task.assigneeId = :analystId and l.status <> 'COMPLETED' order by l.caseId
+            """)
+    List<Long> assignedCases(long analystId);
+
+    @Query("""
+            select l from LabRequest l join fetch l.task t
+            where l.caseId = :caseId and t.assigneeId is not null and l.status <> 'COMPLETED'
+            """)
+    List<LabRequest> pendingAssignments(long caseId);
+
     @EntityGraph(attributePaths = {"evidence", "task"})
     @Query("""
             select l from LabRequest l join CaseMember m on m.id.caseId = l.caseId

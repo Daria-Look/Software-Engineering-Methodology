@@ -1,6 +1,7 @@
 package ru.casebook.dims.auth;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import ru.casebook.dims.api.ApiException;
@@ -28,7 +29,8 @@ class UserServiceTest {
     private final AuditService audit = mock();
     private final NotificationService notices = mock();
     private final CaseRepository cases = mock();
-    private final UserService service = new UserService(users, roles, cases, access, auth, audit, notices, CLOCK);
+    private final ApplicationEventPublisher events = mock();
+    private final UserService service = new UserService(users, roles, cases, access, auth, audit, notices, events, CLOCK);
 
     private AccountRole role(Role value) {
         AccountRole role = mock();
@@ -99,6 +101,19 @@ class UserServiceTest {
         verify(access).replaceGrants(admin, 2, input.caseIds());
         verify(notices).send(eq(2L), eq("ACCESS_CHANGED"), eq("USER"), eq(2L), isNull(), anyString());
         verify(users).flush();
+    }
+
+    @Test
+    void reviewsOutstandingExaminationsWhenAnAnalystLosesAccess() {
+        var lab = role(Role.LAB_ANALYST);
+        var user = employee();
+        user.assign(lab, NOW);
+        when(roles.findByName(Role.LAB_ANALYST)).thenReturn(lab);
+        when(access.grants(2)).thenReturn(Set.of(8L, 9L));
+        service.assign(admin, 2, new Access(Role.LAB_ANALYST, Set.of(9L), 0L));
+        verify(events).publishEvent(new AnalystAccessChanged(1, 2, Set.of(9L)));
+        service.block(admin, 2, 0);
+        verify(events).publishEvent(new AnalystAccessChanged(1, 2, Set.of()));
     }
 
     @Test

@@ -70,6 +70,8 @@ class LabRequestServiceTest {
         lab = persisted(new LabRequest(item, task, 1, input.analysisType(), input.questions(), NOW), 8);
         lab.register();
         when(requests.findByCaseIdAndId(9, 8)).thenReturn(Optional.of(lab));
+        doReturn(Optional.of(employee(2, LAB_ANALYST))).when(users).lock(2L);
+        doReturn(Optional.of(employee(3, LAB_ANALYST))).when(users).lock(3L);
     }
 
     @Test
@@ -108,6 +110,16 @@ class LabRequestServiceTest {
                 .hasMessageContaining("лаборант");
         verify(requests, never()).save(any());
         verifyNoInteractions(tasks, events, audit, notices);
+    }
+
+    @Test
+    void refusesAssignmentsToStaffWhoLostTheirRole() {
+        var agent = employee(4, AGENT);
+        when(users.lock(4L)).thenReturn(Optional.of(agent));
+        var assigned = new Create(4L, input.analysisType(), input.questions(), input.deadline(), 4L);
+        assertThatThrownBy(() -> service.create(detective, 9, assigned)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.accept(actor(4, LAB_ANALYST), 9, 8, 0)).isInstanceOf(ApiException.class);
+        verifyNoInteractions(tasks, results, notices, audit);
     }
 
     @Test

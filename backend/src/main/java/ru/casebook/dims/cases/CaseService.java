@@ -138,6 +138,7 @@ class CaseService {
         }
         var previous = file.status();
         file.transition(request.status(), actor.id(), clock.instant());
+        if (previous == CaseFile.Status.CLOSED) events.publishEvent(new CaseReopened(actor.id(), id));
         audit.record(actor.id(), "CASE_STATUS_CHANGED", "CASE", id, Map.of("from", previous, "to", file.status()));
         events.publishEvent(new MaterialChanged(id));
         cases.flush();

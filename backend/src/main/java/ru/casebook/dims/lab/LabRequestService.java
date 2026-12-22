@@ -75,6 +75,7 @@ class LabRequestService {
 
     public Item create(Actor actor, long caseId, Create input) {
         actor.require(DETECTIVE, ASSISTANT);
+        if (input.analystId() != null) lockAnalyst(input.analystId());
         var file = access.edit(actor, caseId);
         var item = evidence.findByCaseIdAndId(caseId, input.evidenceId())
                 .orElseThrow(() -> ApiException.missing("Улика не найдена"));
@@ -105,6 +106,7 @@ class LabRequestService {
 
     public Item accept(Actor actor, long caseId, long id, long version) {
         actor.require(LAB_ANALYST);
+        lockAnalyst(actor.id());
         access.edit(actor, caseId);
         var lab = visible(actor, caseId, id);
         lab.checkVersion(version);
@@ -116,6 +118,7 @@ class LabRequestService {
 
     public Item finish(Actor actor, long caseId, long id, Conclusion input, List<MultipartFile> files) {
         actor.require(LAB_ANALYST);
+        lockAnalyst(actor.id());
         access.edit(actor, caseId);
         var lab = visible(actor, caseId, id);
         lab.checkVersion(input.version());
@@ -150,6 +153,12 @@ class LabRequestService {
         if (fromEvidence) return attachments.download(EVIDENCE, request.evidence().id(), fileId);
         var result = results.findByLabRequestId(id).orElseThrow(() -> ApiException.missing("Заключение не найдено"));
         return attachments.download(LAB_RESULT, result.id(), fileId);
+    }
+
+    // UserService takes the account lock before locking cases on an access change.
+    private void lockAnalyst(long id) {
+        users.lock(id).filter(u -> u.active() && u.role() == LAB_ANALYST)
+                .orElseThrow(() -> ApiException.invalid("Сотрудник недоступен для экспертизы"));
     }
 
     private LabRequest visible(Actor actor, long caseId, long id) {

@@ -119,6 +119,14 @@ public class TaskItem extends Versioned {
         move(deadline.isAfter(now) ? ASSIGNED : OVERDUE, now);
     }
 
+    public void returnToLab(Instant now) {
+        unfinished();
+        if (reviewRequired) throw ApiException.conflict("Это поручение не связано с экспертизой");
+        assigneeId = null;
+        assigneeRole = Role.LAB_ANALYST;
+        move(status == OVERDUE ? OVERDUE : ASSIGNED, now);
+    }
+
     void extend(Instant value, Instant now) {
         unfinished();
         if (!value.isAfter(deadline) || !value.isAfter(now)) throw ApiException.invalid("Новый срок должен быть позже текущего");
