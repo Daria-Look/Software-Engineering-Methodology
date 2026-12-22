@@ -21,8 +21,10 @@ class CaseAccessTest extends ApiTest {
         call(get("/api/admin/users"), assistant.token(), null, 403);
         call(get(path), assistant.token(), null, 404);
         assertThat(read("/api/cases", assistant.token()).at("/cases/total").asLong()).isZero();
+        assertThat(read("/api/cases/owners", assistant.token())).isEmpty();
         var grant = change(user + "/access", admin, Map.of("role", "ASSISTANT", "caseIds", List.of(id), "version", 0));
         assertThat(grant.at("/user/version").asLong()).isOne();
+        assertThat(read("/api/cases/owners", assistant.token()).at("/0/id").asLong()).isEqualTo(detective.id());
         assertThat(read("/api/cases?q=багажа&priority=HIGH&status=NEW", assistant.token())
                 .at("/cases/items/0/id").asLong()).isEqualTo(id);
         assertThat(read(path, assistant.token()).at("/summary/status").asText()).isEqualTo("NEW");

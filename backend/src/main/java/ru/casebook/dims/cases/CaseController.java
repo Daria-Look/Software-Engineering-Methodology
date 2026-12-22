@@ -33,7 +33,8 @@ class CaseController {
     record Row(long id, String number, String title, CaseFile.Status status, Priority priority, Instant openedAt,
                Employee responsible, String category) {}
     record Detail(Row summary, String description, long createdBy, Instant closedAt, Long closedBy,
-                  long version, List<Employee> members, long openTasks, long openLabs) {}
+                  long version, List<Employee> members, long openTasks, long openLabs,
+                  long taskCount, long labCount, long evidenceCount) {}
     record Registry(PageResult<Row> cases, Map<String, Long> totals) {}
     record StatusChange(@NotNull CaseFile.Status status, @NotNull Long version, boolean confirmPending) {}
 
@@ -46,6 +47,11 @@ class CaseController {
                   @RequestParam(defaultValue = "0") int page,
                   @RequestParam(defaultValue = "20") int size) {
         return service.list(actor, q, priority, owner, status, page, size);
+    }
+
+    @GetMapping("/owners")
+    List<Employee> owners(@AuthenticationPrincipal Actor actor) {
+        return service.owners(actor);
     }
 
     @GetMapping("/staff")

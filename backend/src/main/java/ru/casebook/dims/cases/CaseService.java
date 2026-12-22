@@ -57,6 +57,11 @@ class CaseService {
         return new Registry(PageResult.from(rows), counts);
     }
 
+    List<Employee> owners(Actor actor) {
+        actor.require(DETECTIVE, INSPECTOR, ASSISTANT);
+        return cases.owners(actor.id()).stream().map(Employee::of).toList();
+    }
+
     List<Employee> staff(Actor actor) {
         actor.require(DETECTIVE, INSPECTOR);
         return users.findByStatusOrderByFullName(UserAccount.Status.ACTIVE).stream()
@@ -148,7 +153,8 @@ class CaseService {
         var members = access.members(file.id()).stream().map(Employee::of).toList();
         var pending = cases.workload(file.id());
         return new Detail(row(file, access.user(file.responsibleUserId())), file.description(), file.createdBy(),
-                file.closedAt(), file.closedBy(), file.version(), members, pending.getTasks(), pending.getLabs());
+                file.closedAt(), file.closedBy(), file.version(), members, pending.getTasks(), pending.getLabs(),
+                pending.getAllTasks(), pending.getAllLabs(), pending.getEvidence());
     }
 
     private Row row(CaseFile file, UserAccount owner) {

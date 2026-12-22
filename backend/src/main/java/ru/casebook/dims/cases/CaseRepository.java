@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import ru.casebook.dims.auth.UserAccount;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,10 +17,12 @@ public interface CaseRepository extends JpaRepository<CaseFile, Long> {
     Optional<CaseFile> lock(long id);
 
     @Query("""
-            select c from CaseFile c join CaseMember m on m.id.caseId = c.id
-            where m.id.userId = :userId order by c.openedAt desc, c.id desc
+            select u from UserAccount u where u.id in (
+                select c.responsibleUserId from CaseFile c join CaseMember m on m.id.caseId = c.id
+                where m.id.userId = :userId)
+            order by u.fullName, u.id
             """)
-    List<CaseFile> accessible(long userId);
+    List<UserAccount> owners(long userId);
 
     @Query("select c from CaseFile c order by c.openedAt desc, c.id desc")
     List<CaseFile> directory();
@@ -51,12 +54,18 @@ public interface CaseRepository extends JpaRepository<CaseFile, Long> {
     interface Workload {
         long getTasks();
         long getLabs();
+        long getAllTasks();
+        long getAllLabs();
+        long getEvidence();
     }
 
     @Query(value = """
-            select (select count(*) from tasks t where t.case_id = :id and t.review_required
-                      and t.status not in ('ACCEPTED','NOT_COMPLETED','CANCELLED')) as tasks,
-                   (select count(*) from lab_requests l where l.case_id = :id and l.status <> 'COMPLETED') as labs
+            select t.*, l.*, (select count(*) from evidence where case_id = :id) as evidence
+            from (select count(*) as "allTasks",
+                         count(*) filter (where status not in ('ACCEPTED','NOT_COMPLETED','CANCELLED')) as tasks
+                  from tasks where case_id = :id and review_required) t
+            cross join (select count(*) as "allLabs", count(*) filter (where status <> 'COMPLETED') as labs
+                        from lab_requests where case_id = :id) l
             """, nativeQuery = true)
     Workload workload(long id);
 }
