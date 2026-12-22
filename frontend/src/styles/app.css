@@ -7,7 +7,8 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 0;
-    background: var(--bar);
+    background: var(--paper);
+    border-top: 2px solid var(--light);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .field-mast .sections :is(a, button) {
@@ -17,11 +18,16 @@
     justify-content: center;
     gap: 5px;
     min-height: 64px;
+    color: var(--accent);
+    box-shadow: none;
+    text-decoration: underline;
     font-weight: 500;
     font-size: 13px;
     padding: 5px;
     border: 0;
   }
+  .field-mast .sections a[aria-current] { background: var(--panel); color: var(--title); box-shadow: var(--well) }
+  .field-mast .sections .dock-profile { color: var(--accent) }
   .field-mast + #content { padding-bottom: calc(64px + env(safe-area-inset-bottom)) }
   .field-mast ~ .toast { bottom: calc(80px + env(safe-area-inset-bottom)) }
 }
@@ -30,42 +36,45 @@
 .skip:focus { top: 10px }
 .mast, .login-header { background: var(--bar); color: #fff }
 .mast .wrap, .sections, .sections a, .brand, .tools, .profile { display: flex; align-items: center }
-.mast .wrap { min-height: 72px; gap: clamp(20px, 4vw, 62px) }
+.mast { box-shadow: inset 0 -3px silver }
+.mast .wrap { min-height: 74px; gap: 4% }
 .mast :focus-visible { outline-color: var(--gold); outline-offset: -2px }
-.brand { color: #fff; gap: 12px; text-decoration: none; font: bold italic 25px/1.1 var(--serif); letter-spacing: -.03em; min-height: 44px; white-space: nowrap }
+.brand { color: #fff; gap: 10px; text-decoration: none; font: bold italic 24px/1.1 var(--serif); letter-spacing: -.03em; min-height: 44px; white-space: nowrap }
 .brand svg { color: var(--gold); stroke-width: 1.8 }
-.sections { align-self: stretch; gap: 28px }
-.sections a { gap: 9px; text-decoration: none; color: #e4ecfc; font-size: 15px; font-weight: 500; border-bottom: 3px solid transparent; align-self: stretch; padding: 3px 4px 0 }
-.sections a:hover { color: white; border-color: #9cacc5 }
-.sections a[aria-current] { color: var(--gold); border-color: currentColor }
-.tools { margin-left: auto; gap: 3px }
+.sections { align-self: stretch; gap: 24px }
+.sections a { gap: 9px; color: white; font: 14px Arial, sans-serif; align-self: stretch; padding-bottom: 2px }
+.sections a:is(:hover, [aria-current]) { color: var(--gold) }
+.tools { margin-left: auto; gap: 4px }
+.tools .icon-button { min-width: 44px }
+.tools .icon-button:active { background: #0004 }
+.tools .icon-button:focus-visible { outline-offset: -4px }
 .mast button { color: #fff }
 .mast button:hover { background: #ffffff19 }
+.mast .icon-button, .profile { box-shadow: none }
 .mast .dock-profile { background: transparent }
 .bell { position: relative }
-.bell span { position: absolute; top: 1px; right: 0; min-width: 18px; line-height: 18px; padding-inline: 3px; border-radius: 12px; background: var(--gold); color: var(--bar); font-size: 11px }
-.profile { margin-left: 12px; gap: 10px; padding: 4px 6px; font-weight: 500 }
-.profile .avatar { width: 35px; height: 35px; color: #143258; background: #f5e3be; font-size: 13px }
+.bell span { position: absolute; top: 1px; right: 0; min-width: 18px; line-height: 18px; padding-inline: 3px; background: var(--gold); color: var(--bar); font-size: 11px }
+.profile { margin-left: 11px; gap: 10px; padding: 3px 4px 3px 19px; border-left: 1px solid #fff6; font-size: 13px }
+.profile .avatar { width: 38px; height: 38px; font-size: 12px }
 .panorama {
   pointer-events: none;
   background: url('/westminster.svg') no-repeat bottom right / contain;
-  width: min(59%, 910px);
+  width: min(67%, 830px);
   aspect-ratio: 77/17;
   position: absolute;
-  bottom: -6px;
+  bottom: -4px;
   right: 0;
-  filter: grayscale(1) sepia(.5) hue-rotate(174deg) saturate(1.7);
+  filter: grayscale(1) contrast(2);
   mix-blend-mode: multiply;
-  opacity: .83;
 }
 [data-theme=dark] .panorama { filter: grayscale(1) invert(1); mix-blend-mode: screen; opacity: .8 }
 .entrance { min-height: 100dvh; display: grid; place-items: center; padding: 32px var(--gutter) 11vh; position: relative; overflow: hidden; background: var(--sky) }
-.entrance .panorama { width: min(112%, 1560px); bottom: -10px; opacity: .5 }
-.login { background: var(--card); width: min(420px, 100%); z-index: 1; border-radius: 9px; overflow: hidden; box-shadow: 0 10px 38px #1f406626 }
-.login-header { padding: 20px 36px }
-.login form { padding: 32px 36px 38px; gap: 22px }
+.entrance .panorama { width: min(112%, 1560px); bottom: -10px; opacity: .68 }
+.login { background: var(--paper); width: min(420px, 100%); z-index: 1; border: 2px solid; border-color: var(--raised); padding: 3px; box-shadow: 4px 5px 0 #0002 }
+.login-header { padding: 7px 22px }
+.login form { padding: 24px 30px 32px; gap: 18px }
 .login h1 { font-size: 30px }
-.login .primary { margin-top: 6px; min-height: 48px; font-size: 16px }
+.login .primary { margin-top: 6px; min-height: 48px; font-size: 15px; outline: 1px solid var(--edge) }
 .modal-success { display: flex; padding: 9px 16px; gap: 8px; align-items: center; color: var(--good); background: var(--good-bg); font-size: 14px }
 body:has(dialog[open]) #root > .toast { display: none }
 .restore { padding: 64px var(--gutter); max-width: 560px; margin: auto }
@@ -82,15 +91,15 @@ body:has(dialog[open]) #root > .toast { display: none }
   font-size: 14px;
   gap: 12px;
 }
-.toast { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 5; color: white; background: var(--bar); border: 1px solid #ffffff3d; box-shadow: 0 4px 20px #11182726; border-radius: var(--radius); width: max-content; max-width: calc(100vw - 32px); pointer-events: none }
+.toast { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 5; color: white; background: var(--bar); border: 1px solid #ffffff3d; box-shadow: 3px 3px #0003; width: max-content; max-width: calc(100vw - 32px); pointer-events: none }
 .toast svg { color: var(--gold) }
 .network { background: var(--warn-bg); color: var(--warn); position: sticky; top: 0; z-index: 3; padding-block: 4px; flex-wrap: wrap; line-height: 1.3 }
 .network .link { color: inherit }
-.page { padding-block: 24px 60px }
+.page { padding-block: 27px 32px }
 .crumb { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 14px; align-items: center; color: var(--subtle); margin-bottom: 16px }
 .crumb > span { display: inline-flex; gap: 10px; align-items: center; min-width: 0; overflow-wrap: anywhere }
-.crumb a { text-decoration: none; padding-block: 6px }
-.crumb a:hover { text-decoration: underline }
+.crumb a { padding-block: 4px }
+.crumb a:hover { text-decoration-thickness: 2px }
 .page-title { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 22px }
 .page-title h1 { margin-top: 5px }
 .page-title > div:first-child { flex: 1 1 320px; min-width: 0 }
@@ -98,25 +107,28 @@ body:has(dialog[open]) #root > .toast { display: none }
   .mast .wrap { gap: 22px }
   .sections { gap: 18px }
   .brand { font-size: 22px; gap: 9px }
-  .profile { margin-left: 0 }
+  .profile { margin-left: 0; padding: 3px; border-left: none }
   .profile span:not(.avatar), .profile > svg { display: none }
 }
 @media (max-width: 850px) {
   .mast .wrap { flex-wrap: wrap; gap: 0; min-height: 56px }
   .brand { font-size: 20px }
   .brand svg { width: 28px }
-  .sections { order: 3; width: 100%; gap: 25px; overflow: auto; scrollbar-width: none }
+  .sections { order: 3; width: 100%; gap: 25px; justify-content: space-between }
   .sections a { min-height: 46px; gap: 7px; padding-inline: 0; font-size: 14px; white-space: nowrap }
   .tools { min-height: 58px; gap: 0 }
-  .profile { justify-content: center; min-width: 44px; padding: 3px; margin-right: -6px }
+  .profile { justify-content: center; min-width: 44px; margin-right: -6px }
   .profile .avatar { width: 32px; height: 32px }
-  .crumb a { min-height: 44px; display: inline-flex; align-items: center }
-  .crumb { margin: -5px 0 10px }
+  .crumb { margin: -10px 0 4px; flex-wrap: nowrap; gap: 6px }
+  .crumb > span { gap: 5px; flex-shrink: 0 }
+  .crumb > span:last-child { display: none }
+  .crumb > span:nth-last-child(2) { flex-shrink: 1 }
+  .crumb a { display: block; min-width: 44px; line-height: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .page { padding-block: 16px 48px }
 }
 @media (max-width: 540px) {
   .login form { padding: 26px 22px }
-  .login-header { padding: 13px 22px }
+  .login-header { padding: 4px 16px }
   .login h1 { font-size: 26px }
   .entrance { padding-bottom: 6vh }
   .entrance .panorama { width: 145% }
@@ -124,7 +136,7 @@ body:has(dialog[open]) #root > .toast { display: none }
   .page-title { gap: 12px; margin-bottom: 16px }
   .page-title .actions { width: 100% }
   .brand { font-size: 19px; gap: 7px }
-  .sections { gap: 20px }
+  .sections { gap: 12px }
 }
 @media (max-width: 389px) {
   .brand { font-size: 17px }

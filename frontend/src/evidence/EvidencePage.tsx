@@ -60,7 +60,7 @@ export function EvidencePage({ file, selected, caseId }: { file?: CaseDetail; se
   }
 
   return <>
-    <PageTitle title={title} overline={file ? 'Дело № ' + file.summary.number : user.fullName}>
+    <PageTitle title={title} caption={file ? 'Дело № ' + file.summary.number : user.fullName}>
       {parents.size > 0 && <a href={'#' + path + '/new'} className="button primary"><Icon name="plus" />Добавить улику</a>}
     </PageTitle>
     <div className="toolbar">

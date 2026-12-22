@@ -7,7 +7,8 @@ import type { CaseDetail } from '../model'
 import { useSession } from '../session'
 import { Avatar, Issue, Modal, PriorityMark, Status } from '../ui/common'
 import { Icon } from '../ui/Icon'
-import type { IconName } from '../ui/Icon'
+import { Stamp } from './Stamp'
+import type { StampName } from './Stamp'
 import { CaseEditor } from './CaseEditor'
 
 type Props = { file: CaseDetail; reload: () => void }
@@ -74,7 +75,7 @@ export function CaseOverview({ file, reload }: Props) {
     message('Дело взято в работу')
     reload()
   }
-  const tiles: [string, IconName, string, string][] = [
+  const tiles: [string, StampName, string, string][] = [
     ['evidence', 'search', 'Улики', plural(file.evidenceCount, ['запись', 'записи', 'записей']) + ' в реестре'],
     ['labs', 'lab', 'Экспертизы', plural(file.labCount, ['запрос', 'запроса', 'запросов'])],
     ['tasks', 'tasks', 'Задачи', plural(file.taskCount, ['поручение', 'поручения', 'поручений'])],
@@ -85,8 +86,8 @@ export function CaseOverview({ file, reload }: Props) {
   if (manage) tiles.push(['reports', 'document', 'Итоговый отчёт', 'Сформировать и утвердить'])
 
   return <>
-    <div className="page-title">
-      <div><div className="eyebrow">Дело № {row.number}</div><h1>{row.title}</h1></div>
+    <div className="page-title overview-title">
+      <div><h1>{row.title}</h1><div className="caption">Дело № {row.number}</div></div>
       {manage && <div className="actions">
         {row.status === 'NEW' && <button className="primary" disabled={action.busy}
           onClick={() => action.run(start)}>Взять в работу</button>}
@@ -109,13 +110,15 @@ export function CaseOverview({ file, reload }: Props) {
       {contribute && <div className="actions">
         <a className="button primary" href={href + '/evidence/new'}><Icon name="plus" />Добавить улику</a>
         <a className="button" href={href + '/tasks/new'}>Назначить задачу</a>
-        <a className="button" href={href + '/labs/new'}>Запросить экспертизу</a>
+        <a className="button" href={href + '/labs/new'}>
+          <span className="lab-caption">Запросить экспертизу</span><span className="lab-short">На экспертизу</span>
+        </a>
         {user.role === 'DETECTIVE' && <a className="button" href={href + '/graph'}>Граф связей</a>}
       </div>}
     </div>
     <div className="case-tiles">
       {tiles.map(([target, icon, name, subtitle]) => <a key={target} className="card tile" href={href + '/' + target}>
-        <span className="stamp"><Icon name={icon} size={24} /></span>
+        <Stamp icon={icon} />
         <div><strong>{name}</strong><small>{subtitle}</small></div>
         <Icon name="right" size={18} />
       </a>)}

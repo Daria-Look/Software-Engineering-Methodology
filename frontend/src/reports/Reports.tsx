@@ -75,7 +75,7 @@ export function Reports({ file }: { file: CaseDetail }) {
   const outdated = action.issue?.code === 'PREVIEW_CHANGED'
   const needsConfirmation = preview && preview.openLabs.length > 0
   return <>
-    <PageTitle title="Итоговый отчёт" overline={'Дело № ' + file.summary.number}>
+    <PageTitle title="Итоговый отчёт" caption={'Дело № ' + file.summary.number}>
       {approved && <button onClick={reset}><Icon name="plus" />Новый отчёт</button>}
     </PageTitle>
     <div className="report-layout">

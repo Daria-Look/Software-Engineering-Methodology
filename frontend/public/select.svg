@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 40" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <style>
+    svg { --face: #d4d0c8; --light: white; --shade: #81817e; --edge: #30302f; --ink: black }
+    @media (prefers-color-scheme: dark) {
+      svg { --face: #363b4b; --light: #929ab0; --shade: #121521; --edge: #070911; --ink: white }
+    }
+  </style>
+  <path fill="var(--face)" d="M0 0h34v40H0z"/>
+  <path fill="var(--edge)" d="M33 0h1v40H0v-1h33z"/>
+  <path fill="var(--light)" d="M1 1h31v1H2v36H1z"/>
+  <path fill="var(--shade)" d="M32 1h1v38H1v-1h31z"/>
+  <path fill="var(--ink)" d="M11 17h11v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1z"/>
+</svg>

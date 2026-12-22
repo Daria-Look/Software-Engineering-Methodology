@@ -27,9 +27,9 @@ export function Facts({ rows }: { rows: [string, ReactNode][] }) {
     <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
 }
 
-export function PageTitle({ title, overline, children }: { title: string; overline?: string; children?: ReactNode }) {
+export function PageTitle({ title, caption, children }: { title: string; caption?: string; children?: ReactNode }) {
   return <div className="page-title">
-    <div>{overline && <div className="eyebrow">{overline}</div>}<h1>{title}</h1></div>
+    <div><h1>{title}</h1>{caption && <div className="caption">{caption}</div>}</div>
     {children && <div className="actions">{children}</div>}
   </div>
 }

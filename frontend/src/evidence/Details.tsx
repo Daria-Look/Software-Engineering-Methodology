@@ -22,7 +22,7 @@ export function EvidenceDetails({ item, members, close, edit }: {
   return <Modal title={item.title} close={close} wide>
     <div className="dialog-content stack">
       <div className="case-meta">
-        <span className="mono">{item.inventoryNumber}</span>
+        <span className="number">{item.inventoryNumber}</span>
         <Status code={item.status}>{evidenceStates[item.status]}</Status>
         <PriorityMark level={item.importance} feminine />
       </div>

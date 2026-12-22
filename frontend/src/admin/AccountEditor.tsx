@@ -78,7 +78,7 @@ export function AccountEditor({ account, cases, close, saved }: {
                 <input type="checkbox" checked={data.caseIds.includes(item.id)} onChange={event => update({
                   caseIds: event.target.checked ? [...data.caseIds, item.id] : data.caseIds.filter(id => id !== item.id),
                 })} />
-                {item.title}<small className="mono">№ {item.number}</small>
+                {item.title}<small className="number">№ {item.number}</small>
               </label>)}
               {!filtered.length && <small>{q ? 'Нет совпадений' : 'Дел пока нет.'}</small>}
             </div>

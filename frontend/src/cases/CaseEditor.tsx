@@ -8,12 +8,7 @@ import type { CaseDetail, Employee, Priority } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal, Search, Wait } from '../ui/common'
 import { DraftNotice, FormBody } from '../ui/fields'
-import type { IconName } from '../ui/Icon'
-
-export const categories: Record<string, IconName> = {
-  'Убийство': 'bottle', 'Мошенничество': 'key', 'Кража': 'gem',
-  'Шантаж': 'mail', 'Угроза': 'feather', 'Исчезновение': 'clock', 'Другое': 'folder',
-}
+import { categories } from './Stamp'
 
 export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: () => void; reload?: () => void }) {
   const { user, message } = useSession()
@@ -72,7 +67,7 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
           <label>Категория
             <input list="categories" maxLength={80} value={data.category} placeholder="Другое"
               onChange={event => update({ category: event.target.value })} />
-            <datalist id="categories">{Object.keys(categories).map(name => <option key={name}>{name}</option>)}</datalist>
+            <datalist id="categories">{[...categories.keys()].map(name => <option key={name}>{name}</option>)}</datalist>
           </label>
           <label>Ответственный
             <select required value={data.responsibleUserId} onChange={event => update({ responsibleUserId: Number(event.target.value) })}>

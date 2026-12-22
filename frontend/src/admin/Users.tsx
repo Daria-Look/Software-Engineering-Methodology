@@ -112,7 +112,7 @@ export function Users({ selected }: { selected?: string }) {
       <RecordTable label="Пользователи" items={rows.items} columns={['Сотрудник', 'Логин', 'Роль', 'Учётная запись']}
         render={row => [
           <RecordTitle href={'/users/' + row.id} subtitle={'№ ' + row.id}>{row.fullName}</RecordTitle>,
-          <span className="mono">{row.login}</span>, roles[row.role],
+          <span className="number">{row.login}</span>, roles[row.role],
           <Status code={row.status}>{states[row.status]}</Status>,
         ]} />}
     {rows && <div className="list-foot"><span>Всего записей {rows.total}</span>

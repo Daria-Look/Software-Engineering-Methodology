@@ -80,7 +80,7 @@ export function LabDetails({ item, close, reload }: { item: Lab; close: () => vo
   return <Modal title={lab.analysisType} close={close} locked={action.busy} wide>
     <div className="dialog-content stack work-details">
       <div className="work-title">
-        <span className="mono">{lab.number}</span>
+        <span className="number">{lab.number}</span>
         <Status code={lab.status}>{labStates[lab.status]}</Status>
         {lab.caseClosed && <Status code="CLOSED">Дело закрыто</Status>}
       </div>

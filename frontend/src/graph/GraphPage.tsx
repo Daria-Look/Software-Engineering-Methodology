@@ -127,7 +127,7 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
   }
 
   return <>
-    <PageTitle title={title} overline={'Дело № ' + file.summary.number}>
+    <PageTitle title={title} caption={'Дело № ' + file.summary.number}>
       {writable && <button className="primary" onClick={() => edit({ type: 'theory' })}><Icon name="plus" />Новая гипотеза</button>}
       {canLink && <button onClick={() => edit({ type: 'link' })}><Icon name="link" />Создать связь</button>}
     </PageTitle>

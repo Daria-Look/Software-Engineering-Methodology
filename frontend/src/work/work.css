@@ -1,11 +1,11 @@
 .picker > :is(a, div) { display: flex; padding: 14px 6px; justify-content: space-between; align-items: center; gap: 12px; color: var(--subtle) }
 .picker > :is(a, div) + :is(a, div) { border-top: 1px solid var(--line) }
-.picker > a { color: var(--accent); text-decoration: none }
+.picker > a { color: var(--accent); text-decoration: underline }
 .picker > a:hover { background: var(--hover) }
 .picker small { display: block; margin-top: 3px }
 .picker span { overflow-wrap: anywhere }
 .work-title { display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap }
-.work-title .mono { font-size: 14px }
+.work-title .number { font-size: 14px }
 .work-details h3 { font-size: 19px }
 .work-details .case-link { width: fit-content }
 .work-details .actions { margin-top: 4px }

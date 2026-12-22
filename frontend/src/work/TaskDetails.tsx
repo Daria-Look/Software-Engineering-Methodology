@@ -131,7 +131,7 @@ export function TaskDetails({ task, file, close, reload }: Props) {
   return <Modal title={current.title} close={close} locked={action.busy} wide>
     <div className="dialog-content stack work-details">
       <div className="work-title">
-        <span className="mono">{current.number}</span>
+        <span className="number">{current.number}</span>
         <Status code={current.status}>{taskStates[current.status]}</Status>
         <PriorityMark level={current.priority} />
       </div>

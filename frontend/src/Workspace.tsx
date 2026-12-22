@@ -23,12 +23,10 @@ function navigation(role: Role): Link[] {
 }
 
 export function initialTheme() {
-  const system = window.matchMedia('(prefers-color-scheme: dark)').matches
   try {
-    const saved = localStorage.getItem('casebook.theme')
-    return saved ? saved === 'dark' : system
+    return localStorage.getItem('casebook.theme') === 'dark'
   } catch {
-    return system
+    return false
   }
 }
 

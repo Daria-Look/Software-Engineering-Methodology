@@ -29,7 +29,7 @@ export function Tasks({ file, selected }: { file?: CaseDetail; selected?: string
   const close = () => go(path)
 
   return <>
-    <PageTitle title={title} overline={file ? 'Дело № ' + file.summary.number : agent ? user.fullName : undefined}>
+    <PageTitle title={title} caption={file ? 'Дело № ' + file.summary.number : agent ? user.fullName : undefined}>
       {canAssign && <a className="button primary" href={'#' + path + '/new'}><Icon name="plus" />Назначить задачу</a>}
     </PageTitle>
     <div className="toolbar">
