@@ -43,6 +43,27 @@ class CaseAccessTest extends ApiTest {
     }
 
     @Test
+    void removesCaseNotificationsFromTheInboxWhenAccessIsRevoked() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var assistant = employee(admin, "ASSISTANT");
+        var id = investigation(detective, assistant);
+        var before = read("/api/notifications", assistant.token());
+        assertThat(before.at("/notifications/items/0/caseId").asLong()).isEqualTo(id);
+        assertThat(before.path("unread").asLong()).isOne();
+
+        change("/api/admin/users/" + assistant.id() + "/access", admin,
+                Map.of("role", "ASSISTANT", "caseIds", List.of(), "version", 0));
+        var after = read("/api/notifications", assistant.token());
+        assertThat(after.path("accountVersion").asLong()).isOne();
+        assertThat(after.path("unread").asLong()).isOne();
+        assertThat(after.at("/notifications/total").asLong()).isOne();
+        assertThat(after.at("/notifications/items/0/type").asText()).isEqualTo("ACCESS_CHANGED");
+        call(put("/api/notifications/read"), assistant.token(), null, 204);
+        assertThat(read("/api/notifications", assistant.token()).path("unread").asLong()).isZero();
+    }
+
+    @Test
     void enforcesTransitionsAndOptimisticVersion() throws Exception {
         var admin = login("admin");
         var inspector = employee(admin, "INSPECTOR");

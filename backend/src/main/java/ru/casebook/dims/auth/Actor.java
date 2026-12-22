@@ -4,7 +4,7 @@ import ru.casebook.dims.api.ApiException;
 
 import java.util.UUID;
 
-public record Actor(long id, Role role, UUID sessionId) {
+public record Actor(long id, Role role, UUID sessionId, long accountVersion) {
     public void require(Role... roles) {
         for (Role allowed : roles) {
             if (role == allowed) return;

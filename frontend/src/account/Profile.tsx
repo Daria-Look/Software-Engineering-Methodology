@@ -19,6 +19,7 @@ export function Profile({ close }: { close: () => void }) {
     officeAddress: user.officeAddress ?? '', version: user.version,
   })
   const { data, update } = draft
+  const stale = user.version !== data.version
 
   async function save() {
     const updated = await api<Account>('/auth/me', 'PUT', data)
@@ -49,7 +50,14 @@ export function Profile({ close }: { close: () => void }) {
     <form onSubmit={event => { event.preventDefault(); action.run(save) }}>
       <div className="dialog-content stack">
         <div className="identity"><Avatar name={user.fullName} />{roles[user.role]}</div>
-        <DraftNotice draft={draft} />
+        {stale ? <div className="notice caution stack" role="alert">
+          <strong>Учётная запись изменилась. Сверьте данные перед сохранением.</strong>
+          <div>{[user.fullName, user.login, user.jobTitle, user.officeAddress].filter(Boolean).join(' · ')}</div>
+          <div className="actions">
+            <button type="button" onClick={draft.discard}>Загрузить профиль</button>
+            <button type="button" onClick={() => update({ version: user.version })}>Оставить мои правки</button>
+          </div>
+        </div> : <DraftNotice draft={draft} />}
         <label>Имя и фамилия
           <input required maxLength={250} autoComplete="name" value={data.fullName}
             onChange={event => update({ fullName: event.target.value })} />
@@ -65,12 +73,13 @@ export function Profile({ close }: { close: () => void }) {
         <label>Адрес офиса
           <input maxLength={300} value={data.officeAddress} onChange={event => update({ officeAddress: event.target.value })} />
         </label>
-        <Issue error={action.error} />
+        <Issue error={action.error} retry={action.issue?.code === 'STALE' ? () =>
+          action.run(async () => setUser(await api<Account>('/auth/me'))) : undefined} />
       </div>
       <div className="dialog-actions">
         <button type="button" className="link push-left" disabled={action.busy}
           onClick={() => hasDrafts(user.id) ? setLeaving(true) : exit()}><Icon name="exit" />Выйти</button>
-        <button className="primary" disabled={action.busy}>{action.busy ? 'Сохранение…' : 'Сохранить'}</button>
+        <button className="primary" disabled={action.busy || stale}>{action.busy ? 'Сохранение…' : 'Сохранить'}</button>
       </div>
     </form>
   </Modal>

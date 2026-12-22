@@ -69,7 +69,7 @@ export interface Notice {
   createdAt: string
   readAt: string | null
 }
-export interface Inbox { notifications: Page<Notice>; unread: number }
+export interface Inbox { notifications: Page<Notice>; unread: number; accountVersion: number }
 
 export interface CaseOption { id: number; title: string; number: string }
 export interface CaseRow extends CaseOption {

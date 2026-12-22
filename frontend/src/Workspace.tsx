@@ -74,7 +74,7 @@ export function Workspace() {
         </div>
       </div>
     </header>
-    <main id="content" tabIndex={-1}><Pages route={route} key={route} /></main>
+    <main id="content" tabIndex={-1}><Pages route={route} key={route + ':' + user.version} /></main>
     {profile && <Profile close={() => showProfile(false)} />}
   </>
 }
