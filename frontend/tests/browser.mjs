@@ -129,4 +129,29 @@ async function checkWidth() {
   assert.equal(overflows, false, 'Страница выходит за границы экрана')
 }
 
+export async function checkTargets() {
+  await checkWidth()
+  const small = await driver.executeScript(() => {
+    const scope = document.querySelector('dialog[open]') || document.body
+    const problems = []
+    const controls = 'button,a[href],input,select,textarea,summary'
+    for (const el of scope.querySelectorAll(controls)) {
+      if (!el.checkVisibility() || el.matches('.skip, :disabled')) continue
+      if (el.closest('details:not([open])') && !el.matches('summary')) continue
+      let target = el
+      if (el.matches('input[type=checkbox],input[type=radio]')) target = el.closest('label') || el
+      if (el.closest('tr')) {
+        const after = getComputedStyle(el, '::after')
+        if (after.position === 'absolute' && after.inset === '0px') target = el.closest('tr')
+      }
+      const rect = target.getBoundingClientRect()
+      if (rect.height < 44 || rect.width < 44) {
+        problems.push([el.getAttribute('aria-label') || el.textContent.trim() || el.type, rect.width, rect.height])
+      }
+    }
+    return problems
+  })
+  assert.deepEqual(small, [], 'Область нажатия меньше 44×44')
+}
+
 export { all, browser, checkWidth, click, downloads, driver, login, logout, phone, site, timeout, uploads, visible }

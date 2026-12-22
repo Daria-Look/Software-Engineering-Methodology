@@ -1,32 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { all, browser, checkWidth, click, driver, login, logout, phone, site, timeout, visible } from './browser.mjs'
+import { all, browser, checkTargets, click, driver, login, logout, phone, site, timeout, visible } from './browser.mjs'
 import { api, dismiss, fillEvidence, session, submit, team, textIn, type, verifyPhoto } from './scenario.mjs'
-
-async function targets() {
-  await checkWidth()
-  const small = await driver.executeScript(() => {
-    const scope = document.querySelector('dialog[open]') || document.body
-    const problems = []
-    const controls = 'button,a[href],input,select,textarea,summary'
-    for (const el of scope.querySelectorAll(controls)) {
-      if (!el.checkVisibility() || el.matches('.skip, :disabled')) continue
-      if (el.closest('details:not([open])') && !el.matches('summary')) continue
-      let target = el
-      if (el.matches('input[type=checkbox],input[type=radio]')) target = el.closest('label') || el
-      if (el.closest('tr')) {
-        const after = getComputedStyle(el, '::after')
-        if (after.position === 'absolute' && after.inset === '0px') target = el.closest('tr')
-      }
-      const rect = target.getBoundingClientRect()
-      if (rect.height < 44 || rect.width < 44) {
-        problems.push([el.getAttribute('aria-label') || el.textContent.trim() || el.type, rect.width, rect.height])
-      }
-    }
-    return problems
-  })
-  assert.deepEqual(small, [], 'Область нажатия меньше 44×44')
-}
 
 async function coordinates() {
   await click('dialog .field:has(input[placeholder]) button.link')
@@ -47,7 +22,7 @@ async function reconnect() {
     await visible('dialog .notice.problem')
     await textIn('dialog .network', 'Нестабильность сети, проверьте подключение к интернету')
     assert.ok(await driver.executeScript('return performance.now() - arguments[0] >= 5000', start))
-    await targets()
+    await checkTargets()
     assert.equal(await (await visible('dialog textarea')).getProperty('value'), 'Оттиск на внутренней стороне оконной рамы')
     await textIn('dialog .file', 'след.png')
     await click('dialog .network button')
@@ -76,21 +51,21 @@ test('360 px, смена темы, GPS, потеря сети, изменени�
     assigneeId: AGENT.id, priority: 'MEDIUM', deadline: '2035-09-10T11:00:00Z' })
   await login(AGENT.login)
   await textIn('.records tbody', 'Осмотреть кабинет')
-  await targets()
+  await checkTargets()
   await click('[aria-label="Тёмная тема"]')
   await visible('html[data-theme=dark]')
   await driver.navigate().refresh()
   await visible('html[data-theme=dark]')
   await click('.records tbody a')
-  await targets()
+  await checkTargets()
   await click('dialog [data-command=START]')
   await visible('dialog .status.IN_PROGRESS')
   await click('dialog a[href^="#/field/new/"]')
   await fillEvidence('След на окне', 'след.png')
   await coordinates()
-  await targets()
+  await checkTargets()
   await reconnect()
-  await targets()
+  await checkTargets()
 
   await click('dialog .dialog-actions button')
   const changed = 'Оттиск на внутренней стороне правой рамы'
@@ -100,7 +75,7 @@ test('360 px, смена темы, GPS, потеря сети, изменени�
   await click('dialog details summary')
   await textIn('dialog .entry', 'Оттиск на внутренней стороне оконной рамы')
   await dismiss()
-  await targets()
+  await checkTargets()
   const records = await api(path + '/evidence', detective)
   assert.equal(records.length, 1)
   assert.equal(records[0].description, changed)
@@ -112,7 +87,7 @@ test('360 px, смена темы, GPS, потеря сети, изменени�
   await click('dialog [data-command=SUBMIT]')
   await type('dialog textarea', 'Окно осмотрено, след изъят')
   await coordinates()
-  await targets()
+  await checkTargets()
   await submit()
   await visible('dialog .status.COMPLETED')
   await dismiss()
