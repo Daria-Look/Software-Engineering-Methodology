@@ -10,11 +10,11 @@ import type { FileInfo, Page, Priority } from '../model'
 import { Icon } from './Icon'
 import type { IconName } from './Icon'
 
-export function IconButton({ icon, label, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  icon: IconName; label: string
+export function IconButton({ icon, label, size, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon: IconName; label: string; size?: number
 }) {
   return <button type="button" className={'icon-button ' + className} aria-label={label} title={label} {...props}>
-    <Icon name={icon} />
+    <Icon name={icon} size={size} />
   </button>
 }
 
@@ -34,7 +34,7 @@ export function Status({ code, children }: { code: string; children: ReactNode }
 }
 
 export function Brand({ href }: { href?: string }) {
-  const text = <><Icon name="logo" size={34} />Casebook Holmes</>
+  const text = <><img width="32" height="32" alt="" src="/casebook.svg" />Casebook Holmes</>
   return href ? <a className="brand" href={'#' + href}>{text}</a> : <span className="brand">{text}</span>
 }
 

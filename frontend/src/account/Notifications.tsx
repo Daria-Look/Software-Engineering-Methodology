@@ -45,7 +45,7 @@ export function Notifications() {
   return <>
     <button className="icon-button bell" aria-label={'Уведомления, непрочитанных ' + unread} title="Уведомления"
       onClick={() => { setOpen(true); setPage(0); action.clear(); reload() }}>
-      <Icon name="bell" size={21} />{unread > 0 && <span>{unread > 99 ? '99+' : unread}</span>}
+      <Icon name="bell" size={24} />{unread > 0 && <span>{unread > 99 ? '99+' : unread}</span>}
     </button>
     {open && <Modal title="Уведомления" close={() => setOpen(false)}>
       <div className="dialog-content inbox">

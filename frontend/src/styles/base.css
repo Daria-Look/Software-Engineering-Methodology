@@ -279,7 +279,6 @@ input, progress { accent-color: var(--action) }
 .priority.HIGH { color: var(--danger) }
 .priority.MEDIUM { color: var(--warn) }
 .priority.LOW { color: var(--good) }
-.priority svg { fill: currentColor; stroke-width: 1.35 }
 .status { color: var(--subtle); font-size: 14px; font-weight: bold }
 .status:is(.IN_PROGRESS, .ACCEPTED, .COMPLETED, .ACTIVE, .EXAMINED, .CONFIRMED) { color: var(--good) }
 .status:is(.NEW, .ASSIGNED, .CREATED, .REGISTERED) { color: var(--accent) }
