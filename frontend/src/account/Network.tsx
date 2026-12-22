@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
-import { api, token } from '../api'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { reconnect } from '../api'
 import { useAction } from '../hooks'
 
-export function Network() {
+const NetworkState = createContext<ReactNode>(null)
+
+export function NetworkProvider({ children }: { children: ReactNode }) {
   const [lost, setLost] = useState(!navigator.onLine)
   const [alert, setAlert] = useState(false)
-  const check = useAction()
+  const { busy, run } = useAction()
+  const retry = useCallback(() => run(reconnect), [run])
 
   useEffect(() => {
     function changed(event: Event) {
@@ -14,18 +18,13 @@ export function Network() {
     function offline() { setLost(true) }
     window.addEventListener('casebook:network', changed)
     window.addEventListener('offline', offline)
-    window.addEventListener('online', reconnect)
+    window.addEventListener('online', retry)
     return () => {
       window.removeEventListener('casebook:network', changed)
       window.removeEventListener('offline', offline)
-      window.removeEventListener('online', reconnect)
+      window.removeEventListener('online', retry)
     }
-  }, [])
-
-  function reconnect() {
-    if (!token()) setLost(!navigator.onLine)
-    else check.run(async () => { await api('/auth/me') })
-  }
+  }, [retry])
 
   useEffect(() => {
     if (!lost) {
@@ -36,11 +35,15 @@ export function Network() {
     return () => clearTimeout(timer)
   }, [lost])
 
-  if (!lost) return null
-  return <div className="network" role="alert">
+  const notice = lost && <div className="network" role="alert">
     {alert ? 'Нестабильность сети, проверьте подключение к интернету' : 'Связь с сервером потеряна'}
-    <button className="link" disabled={check.busy} onClick={reconnect}>
-      {check.busy ? 'Проверяем…' : 'Повторить подключение'}
+    <button className="link" disabled={busy} onClick={retry}>
+      {busy ? 'Проверяем…' : 'Повторить подключение'}
     </button>
   </div>
+  return <NetworkState.Provider value={notice}>{children}</NetworkState.Provider>
+}
+
+export function Network() {
+  return useContext(NetworkState)
 }

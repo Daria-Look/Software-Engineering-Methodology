@@ -33,12 +33,14 @@ function connected(online: boolean) {
   window.dispatchEvent(new CustomEvent('casebook:network', { detail: online }))
 }
 
-function offline() {
+function offline(status = 0) {
   connected(false)
-  return new ApiError('Нет ответа от сервера. Проверьте подключение и повторите попытку.', 0, 'OFFLINE')
+  return new ApiError('Нет ответа от сервера. Проверьте подключение и повторите попытку.', status, 'OFFLINE')
 }
 
 function failed(status: number, data: unknown, usedToken: string | null) {
+  if ([502, 503, 504].includes(status) || status === 500 && !data) return offline(status)
+  connected(true)
   if (status === 401 && usedToken && usedToken === bearer) {
     setToken(null)
     window.dispatchEvent(new Event('casebook:expired'))
@@ -68,9 +70,18 @@ async function request(path: string, options: RequestInit = {}) {
     if (options.signal?.aborted) throw error
     throw offline()
   }
-  connected(true)
   if (!response.ok) throw failed(response.status, await response.json().catch(() => null), usedToken)
+  connected(true)
   return response
+}
+
+export async function reconnect() {
+  if (bearer) {
+    await api('/auth/me')
+    return
+  }
+  const response = await fetch('/actuator/health', { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) })
+  connected(response.ok && (await response.json()).status === 'UP')
 }
 
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -104,9 +115,9 @@ export function upload<T>(path: string, method: 'PUT' | 'POST', body: unknown, f
       if (event.lengthComputable) progress(Math.round(event.loaded * 100 / event.total))
     }
     xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300) return reject(failed(xhr.status, xhr.response, usedToken))
       connected(true)
-      if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response)
-      else reject(failed(xhr.status, xhr.response, usedToken))
+      resolve(xhr.response)
     }
     xhr.onabort = xhr.onerror = xhr.ontimeout = () => reject(offline())
     xhr.send(data)
