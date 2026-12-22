@@ -15,6 +15,8 @@ import ru.casebook.dims.cases.CaseAccess;
 import ru.casebook.dims.cases.MaterialChanged;
 
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,17 +26,21 @@ import java.util.stream.Collectors;
 class NotificationStream {
     record GraphRefresh(long caseId, Set<Long> readers) {}
 
+    private static final long MAX_STREAM_MILLIS = Duration.ofMinutes(15).toMillis();
     private final Map<SseEmitter, Actor> clients = new ConcurrentHashMap<>();
     private final CaseAccess access;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
-    NotificationStream(CaseAccess access, ApplicationEventPublisher events) {
+    NotificationStream(CaseAccess access, ApplicationEventPublisher events, Clock clock) {
         this.access = access;
         this.events = events;
+        this.clock = clock;
     }
 
     SseEmitter subscribe(Actor actor) {
-        var emitter = new SseEmitter(15 * 60_000L);
+        long remaining = Duration.between(clock.instant(), actor.expiresAt()).toMillis();
+        var emitter = new SseEmitter(Math.min(MAX_STREAM_MILLIS, Math.max(1L, remaining)));
         clients.put(emitter, actor);
         emitter.onCompletion(() -> clients.remove(emitter));
         emitter.onTimeout(() -> {
@@ -73,7 +79,7 @@ class NotificationStream {
     void close(SessionClosed event) {
         clients.forEach((emitter, actor) -> {
             if (actor.id() == event.userId() && (event.sessionId() == null || actor.sessionId().equals(event.sessionId()))) {
-                if (clients.remove(emitter) != null) send(emitter, "logout");
+                send(emitter, "logout");
             }
         });
     }
@@ -95,9 +101,13 @@ class NotificationStream {
     }
 
     private void send(SseEmitter emitter, String event, long value) {
+        var actor = clients.get(emitter);
+        if (actor == null) return;
+        boolean end = event.equals("logout") || !actor.expiresAt().isAfter(clock.instant());
+        if (end && !clients.remove(emitter, actor)) return;
         try {
-            emitter.send(SseEmitter.event().name(event).data(value));
-            if (event.equals("logout")) emitter.complete();
+            emitter.send(end ? SseEmitter.event().name("logout").data(1) : SseEmitter.event().name(event).data(value));
+            if (end) emitter.complete();
         } catch (IOException | IllegalStateException disconnected) {
             clients.remove(emitter);
         }

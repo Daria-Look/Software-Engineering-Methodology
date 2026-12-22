@@ -84,7 +84,7 @@ class SecurityConfig {
                     if (!user.active() || !user.id().toString().equals(jwt.getSubject())) {
                         throw new InvalidBearerTokenException("Session revoked");
                     }
-                    var actor = new Actor(user.id(), user.role(), session.id(), user.version());
+                    var actor = new Actor(user.id(), user.role(), session.id(), user.version(), session.expiresAt());
                     var authority = new SimpleGrantedAuthority("ROLE_" + user.role());
                     return UsernamePasswordAuthenticationToken.authenticated(actor, null, List.of(authority));
                 })))

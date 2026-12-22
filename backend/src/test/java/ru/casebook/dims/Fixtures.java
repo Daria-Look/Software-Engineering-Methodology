@@ -20,7 +20,7 @@ public final class Fixtures {
     public static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     public static Actor actor(long id, Role role) {
-        return new Actor(id, role, UUID.randomUUID(), 0);
+        return new Actor(id, role, UUID.randomUUID(), 0, NOW.plusSeconds(28_800));
     }
 
     public static UserAccount employee(long id, Role role) {
