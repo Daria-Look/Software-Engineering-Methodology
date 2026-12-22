@@ -1,0 +1,30 @@
+import { CasePage } from './cases/CasePage'
+import { Investigations } from './cases/Registry'
+import { EvidencePage } from './evidence/EvidencePage'
+import { home } from './format'
+import { useSession } from './session'
+import { Empty } from './ui/common'
+import { Labs } from './work/Labs'
+import { Tasks } from './work/Tasks'
+
+export function Pages({ route }: { route: string }) {
+  const { user } = useSession()
+  const start = home(user.role)
+  const [, page, id, section, selected, target] = route.split('/')
+  if (page === 'labs' && (start === '/cases' || start === '/labs')) {
+    return <div className="wrap page"><Labs selected={id} /></div>
+  }
+  if (page === 'tasks' && (start === '/cases' || start === '/tasks')) {
+    return <div className="wrap page"><Tasks selected={id} /></div>
+  }
+  if (page === 'field' && user.role === 'AGENT') {
+    return <div className="wrap page"><EvidencePage selected={id} caseId={section ? Number(section) : undefined} /></div>
+  }
+  if (page === 'cases' && start === '/cases') {
+    if (!id) return <Investigations />
+    if (/^\d+$/.test(id)) return <CasePage id={Number(id)} section={section} selected={selected} target={target} />
+  }
+  return <div className="wrap page">
+    <Empty title="Раздел недоступен"><a href={'#' + start}>Вернуться на главную</a></Empty>
+  </div>
+}

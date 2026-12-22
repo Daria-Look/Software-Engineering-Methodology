@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: casebook
+  datasource:
+    url: ${DIMS_DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/casebook}
+    username: ${DIMS_DATABASE_USERNAME:casebook}
+    password: ${DIMS_DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DIMS_DATABASE_POOL_SIZE:12}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.default_batch_fetch_size: 32
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 256MB
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      fail-on-numbers-for-enums: true
+  mvc:
+    async:
+      request-timeout: 30m
+server:
+  address: ${DIMS_BIND_ADDRESS:127.0.0.1}
+  error:
+    include-message: never
+    include-stacktrace: never
+  ssl:
+    enabled-protocols: TLSv1.3
+    enabled: ${DIMS_TLS_ENABLED:false}
+  tomcat:
+    max-swallow-size: 256MB
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.show-details: never
+logging:
+  file.name: ${DIMS_LOG_DIR:logs}/casebook.log
+  logback.rollingpolicy:
+    max-history: 180
+    max-file-size: 20MB
+dims:
+  storage-path: ${DIMS_STORAGE_PATH:storage}
+  admin-password: ${DIMS_ADMIN_PASSWORD:}
+  jwt-key: ${DIMS_JWT_KEY:}
+  session-duration: 8h
+  deadline-interval: 60s

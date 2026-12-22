@@ -1,0 +1,80 @@
+package ru.casebook.dims;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+class GraphTest extends ApiTest {
+    @Test
+    void savesLinkedFactsAtomicallyAndChecksVisibilityAcrossReopening() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var inspector = employee(admin, "INSPECTOR");
+        var assistant = employee(admin, "ASSISTANT");
+        long id = investigation(detective, inspector, assistant);
+        var path = "/api/cases/" + id;
+        var graph = path + "/graph";
+        assertThat(read(graph, detective.token()).get("version").asLong()).isZero();
+        var e = create(path + "/evidence", assistant.token(), evidenceData());
+        var person = create(path + "/materials/people", detective.token(), Map.of("fullName", "Генри", "roleInCase", "Владелец"));
+        var owner = Map.of("type", "PERSON", "id", person.get("id"));
+        var key = Map.of("type", "EVIDENCE", "id", e.get("id"));
+        var edge = Map.of("source", owner, "target", key, "relationshipType", "Владеет",
+                "confidence", 0.9, "importance", "HIGH", "factRole", "SUPPORTS");
+        var hypothesis = new HashMap<String, Object>(Map.of("title", "Ключ принадлежит Генри",
+                "description", "Свидетель узнал ключ", "facts", List.of(), "confidenceLevel", 0.85));
+        var command = Map.of("expectedVersion", 2, "relationships", List.of(edge), "hypothesis", hypothesis);
+        call(post(graph), assistant.token(), command, 403);
+        var saved = call(post(graph), detective.token(), command, 200);
+        assertThat(saved.get("version").asLong()).isEqualTo(3);
+        assertThat(saved.at("/subjects/1/label").asText()).isEqualTo("Генри");
+        assertThat(saved.at("/subjects/2/ref/type").asText()).isEqualTo("EVIDENCE");
+        assertThat(saved.at("/hypotheses/0/status").asText()).isEqualTo("DRAFT");
+        assertThat(saved.at("/hypotheses/0/facts/0/relationshipId")).isEqualTo(saved.at("/relationships/0/id"));
+        var stale = call(post(graph), detective.token(), command, 409);
+        assertThat(stale.at("/details/graph/nodes").size()).isEqualTo(4);
+        var filtered = read(graph + "?type=PERSON", detective.token());
+        assertThat(filtered.get("nodes").size()).isOne();
+        assertThat(filtered.get("relationships").size()).isZero();
+        hypothesis.put("id", saved.at("/hypotheses/0/id"));
+        hypothesis.put("version", 0);
+        hypothesis.put("status", "ACTIVE");
+        hypothesis.put("facts", List.of(Map.of("relationshipId", saved.at("/relationships/0/id"), "role", "REFUTES")));
+        var updated = call(post(graph), detective.token(), Map.of("expectedVersion", 3, "relationships", List.of(),
+                "hypothesis", hypothesis), 200);
+        assertThat(updated.at("/hypotheses/0/facts/0/role").asText()).isEqualTo("REFUTES");
+        call(get(path + "/hypotheses"), inspector.token(), null, 403);
+        change(path + "/status", detective.token(), Map.of("version", 0, "status", "CLOSED"));
+        assertThat(read(path + "/hypotheses", inspector.token()).at("/hypotheses/0/status").asText()).isEqualTo("ACTIVE");
+        call(post(graph), detective.token(), command, 409);
+        change(path + "/status", inspector.token(), Map.of("version", 1, "status", "IN_PROGRESS"));
+        call(get(path + "/hypotheses"), inspector.token(), null, 403);
+    }
+
+    @Test
+    void limitsTheResultAfterFilteringAndRollsBackInvalidEdges() throws Exception {
+        var detective = employee(login("admin"), "DETECTIVE");
+        var id = investigation(detective);
+        var other = investigation(detective);
+        var path = "/api/cases/" + id + "/graph";
+        db.update("""
+                insert into incident_scenes (id, case_id, address, description, version)
+                select nextval('dims_id'), ?, 'Лондон ' || i, 'Осмотр', 0 from generate_series(1,201) as i
+                """, id);
+        var graph = read(path, detective.token());
+        assertThat(graph.path("total").asInt()).isEqualTo(202);
+        assertThat(graph.path("nodes").size()).isEqualTo(200);
+        assertThat(read(path + "?page=1", detective.token()).path("nodes").size()).isEqualTo(2);
+        assertThat(read(path + "?q=201", detective.token()).path("nodes").size()).isOne();
+        var source = graph.at("/nodes/1/ref");
+        var valid = Map.of("source", source, "target", graph.at("/nodes/0/ref"), "relationshipType", "Адрес",
+                "confidence", 0.75, "importance", "MEDIUM");
+        var invalid = Map.of("source", source, "target", Map.of("type", "CASE", "id", other), "relationshipType", "Адрес",
+                "confidence", 1, "importance", "LOW");
+        call(post(path), detective.token(), Map.of("expectedVersion", 0, "relationships", List.of(valid, invalid)), 400);
+        assertThat(read(path, detective.token()).get("relationships").size()).isZero();
+    }
+}
