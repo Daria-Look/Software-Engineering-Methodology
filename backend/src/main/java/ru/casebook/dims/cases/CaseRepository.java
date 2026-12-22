@@ -52,15 +52,16 @@ public interface CaseRepository extends JpaRepository<CaseFile, Long> {
         String getLabel();
         String getExcerpt();
         boolean isRelated();
+        long getTotal();
     }
 
     @Query(value = """
             select case_id as "caseId", case_number as "caseNumber", case_title as "caseTitle",
-                   kind, id, label, excerpt, related
-            from search_case_materials(:userId, :term)
+                   kind, id, label, excerpt, related, total
+            from search_case_materials(:userId, :term, :size, :start)
             order by related, case_id desc, kind, id
-            """, countQuery = "select count(*) from search_case_materials(:userId, :term)", nativeQuery = true)
-    Page<SearchHit> materials(long userId, String term, Pageable page);
+            """, nativeQuery = true)
+    List<SearchHit> materials(long userId, String term, int size, long start);
 
     interface StatusCount {
         String getStatus();

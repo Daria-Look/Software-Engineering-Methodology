@@ -59,9 +59,13 @@ class CaseService {
 
     PageResult<SearchResult> search(Actor actor, String query, int page, int size) {
         actor.require(DETECTIVE, INSPECTOR, ASSISTANT);
-        var hits = cases.materials(actor.id(), query.strip(), PageResult.request(page, size));
-        return PageResult.from(hits.map(hit -> new SearchResult(hit.getCaseId(), hit.getCaseNumber(),
-                hit.getCaseTitle(), hit.getKind(), hit.getId(), hit.getLabel(), hit.getExcerpt(), hit.isRelated())));
+        var request = PageResult.request(page, size);
+        var hits = cases.materials(actor.id(), query.strip(), size, request.getOffset());
+        long total = hits.get(0).getTotal();
+        if (request.getOffset() >= total) return new PageResult<>(List.of(), page, size, total);
+        var items = hits.stream().map(hit -> new SearchResult(hit.getCaseId(), hit.getCaseNumber(),
+                hit.getCaseTitle(), hit.getKind(), hit.getId(), hit.getLabel(), hit.getExcerpt(), hit.isRelated())).toList();
+        return new PageResult<>(items, page, size, total);
     }
 
     List<Employee> owners(Actor actor) {

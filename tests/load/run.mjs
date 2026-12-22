@@ -45,6 +45,25 @@ function timing(results, label) {
   return { n: values.length, avg: average, p95: values[Math.ceil(values.length * 0.95) - 1], max: values.at(-1) }
 }
 
+async function searchMaterials(cases) {
+  const token = await login('measure1')
+  const total = Number(sql("select count(*) from evidence where title like 'Бирка %'"))
+  assert.ok(total >= cases * 9)
+  const timings = []
+  for (let page = 0; page < 10; page++) {
+    const start = performance.now()
+    const hits = await request('/api/cases/search?q=' + encodeURIComponent('Бирка') + '&page=' + page, token)
+    timings.push({ label: 'materials', elapsed: Math.ceil(performance.now() - start) })
+    assert.equal(hits.total, total)
+    assert.equal(hits.page, page)
+    assert.equal(hits.items.length, 20)
+    assert.ok(hits.items.every(item => item.kind === 'EVIDENCE' && item.label.startsWith('Бирка ')))
+  }
+  const materials = timing(timings, 'materials')
+  console.log(JSON.stringify({ cases, matches: total, materials }))
+  assert.ok(materials.max <= 7000, 'Сквозной поиск занял больше 7 с')
+}
+
 function summarize(results, samples, seconds) {
   const peak = key => Math.max(...samples.map(s => Number(s[key]) || 0))
   const times = Object.fromEntries(['login', 'open', 'search', 'register'].map(label => [label, timing(results, label)]))
@@ -105,6 +124,7 @@ for (const cases of mode === 'volume' ? [100, 1000, 10000] : [100]) {
   if (mode === 'stress') await verifyRecovery(runId, count)
   if (mode === 'volume') {
     for (const label of ['open', 'search', 'register']) assert.equal(totals[label].n, 10)
+    await searchMaterials(cases)
   }
   assert.equal(totals.errors, 0)
   assert.equal(totals.metricsErrors, 0)

@@ -68,7 +68,6 @@ class CaseServiceTest {
 
     @Test
     void searchesWithinTheCurrentUsersCasesAndPreservesTheMatchedRelationship() {
-        var page = PageRequest.of(1, 10);
         CaseRepository.SearchHit hit = mock();
         when(hit.getCaseId()).thenReturn(9L);
         when(hit.getCaseNumber()).thenReturn("2026-9");
@@ -78,7 +77,8 @@ class CaseServiceTest {
         when(hit.getLabel()).thenReturn("Записка");
         when(hit.getExcerpt()).thenReturn("Найдена · Вокзал");
         when(hit.isRelated()).thenReturn(true);
-        when(cases.materials(1, "Вокзал", page)).thenReturn(new PageImpl<>(List.of(hit), page, 11));
+        when(hit.getTotal()).thenReturn(11L);
+        when(cases.materials(1, "Вокзал", 10, 10)).thenReturn(List.of(hit));
 
         var result = service.search(actor, "  Вокзал ", 1, 10);
         assertThat(result.total()).isEqualTo(11);
@@ -86,8 +86,20 @@ class CaseServiceTest {
                 "Пропажа", "EVIDENCE", 12, "Записка", "Найдена · Вокзал", true));
         assertThatThrownBy(() -> service.search(actor(2, AGENT), "Вокзал", 0, 10)).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.search(actor, "Вокзал", 0, 101)).isInstanceOf(ApiException.class);
-        verify(cases).materials(1, "Вокзал", page);
+        verify(cases).materials(1, "Вокзал", 10, 10);
         verifyNoMoreInteractions(cases);
+    }
+
+    @Test
+    void retainsTheTotalBeyondTheLastPageWithoutReturningAPhantomRecord() {
+        CaseRepository.SearchHit count = mock();
+        when(count.getTotal()).thenReturn(11L);
+        when(cases.materials(1, "Вокзал", 10, 20)).thenReturn(List.of(count));
+        var result = service.search(actor, "Вокзал", 2, 10);
+        assertThat(result.total()).isEqualTo(11);
+        assertThat(result.items()).isEmpty();
+        verify(count).getTotal();
+        verifyNoMoreInteractions(count);
     }
 
     @Test

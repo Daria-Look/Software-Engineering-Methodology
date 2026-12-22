@@ -33,6 +33,13 @@ class InvestigationSearchTest extends ApiTest {
         assertThat(call(get(PATH).param("q", "ЦЕПОЧКИ").param("size", "1").param("page", "1"),
                 assistant.token(), null, 200)
                 .at("/items/0/caseId").asLong()).isEqualTo(first);
+        var beyond = call(get(PATH).param("q", "ЦЕПОЧКИ").param("size", "1").param("page", "2"),
+                assistant.token(), null, 200);
+        assertThat(beyond.path("items")).isEmpty();
+        assertThat(beyond.path("total").asLong()).isEqualTo(2);
+        var none = search("Несуществующее место", assistant);
+        assertThat(none.path("items")).isEmpty();
+        assertThat(none.path("total").asLong()).isZero();
         assertThat(call(get(PATH).param("q", "%_"), detective.token(), null, 200).path("total").asInt())
                 .isEqualTo(3);
         assertThat(call(get(PATH).param("q", "багаж"), assistant.token(), null, 200).at("/items/0/kind").asText())

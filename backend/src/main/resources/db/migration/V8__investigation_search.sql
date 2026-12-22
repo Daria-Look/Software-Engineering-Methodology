@@ -1,6 +1,6 @@
-create function search_case_materials(search_user bigint, term text)
+create function search_case_materials(search_user bigint, term text, page_size int, page_start bigint)
 returns table (case_id bigint, case_number text, case_title text, kind text, id bigint,
-               label text, excerpt text, related boolean)
+               label text, excerpt text, related boolean, total bigint)
 language sql stable as $$
     with permitted as (
         select c.id, c.number, c.title,
@@ -12,7 +12,7 @@ language sql stable as $$
         join cases c on c.id = m.case_id
         where m.user_id = search_user and u.status = 'ACTIVE'
           and r.name in ('DETECTIVE', 'ASSISTANT', 'INSPECTOR')
-    ), entries(case_id, kind, id, label, detail, vector) as (
+    ), entries(case_id, kind, id, label, detail, vector) as not materialized (
         select c.id, 'CASE', c.id, c.title, concat_ws(' · ', c.number, c.category, c.description), c.search_vector
         from cases c
         union all
@@ -49,15 +49,14 @@ language sql stable as $$
         from reports r join permitted p on p.id = r.case_id and p.can_review
         where r.status = 'APPROVED' and (not r.includes_hypotheses or p.can_analyze)
     ), matches as (
-        select e.case_id, e.kind, e.id, e.label,
-               substr(e.detail, greatest(1, position(lower(term) in lower(e.detail)) - 50), 200) as excerpt
+        select e.case_id, e.kind, e.id, e.label
         from entries e join permitted p on p.id = e.case_id
         where e.vector @@ plainto_tsquery('russian', term)
            or position(lower(term) in lower(e.label)) > 0
            or position(lower(term) in lower(e.detail)) > 0
-    ), neighbors as (
-        select g.case_id, n.kind, n.id, n.label, e.id as edge_id,
-               concat_ws(' · ', e.relationship_type, m.label) as excerpt
+    ), links as materialized (
+        select g.case_id, link.neighbor_kind as kind, link.neighbor_id as id,
+               e.id as edge_id, concat_ws(' · ', e.relationship_type, m.label) as excerpt
         from permitted p
         join relationship_graphs g on g.case_id = p.id and p.can_analyze
         join relationships e on e.graph_id = g.id
@@ -66,15 +65,33 @@ language sql stable as $$
             (e.target_type, e.target_id, e.source_type, e.source_id)
         ) as link(origin_kind, origin_id, neighbor_kind, neighbor_id)
         left join matches m on m.case_id = g.case_id and m.kind = link.origin_kind and m.id = link.origin_id
-        join graph_nodes n on n.case_id = g.case_id and n.kind = link.neighbor_kind and n.id = link.neighbor_id
         where m.id is not null or position(lower(term) in lower(e.relationship_type)) > 0
+    ), neighbors as (
+        -- Prefer a direct match. When several links lead to the same record, show the earliest.
+        select distinct on (l.case_id, l.kind, l.id) l.*
+        from links l
+        where not exists (select from matches m where m.case_id = l.case_id and m.kind = l.kind and m.id = l.id)
+        order by l.case_id, l.kind, l.id, l.edge_id
     ), results as (
-        select m.case_id, m.kind, m.id, m.label, m.excerpt, false as related, null::bigint as edge_id from matches m
+        select m.case_id, m.kind, m.id, null::text as reason from matches m
         union all
-        select n.case_id, n.kind, n.id, n.label, n.excerpt, true, n.edge_id from neighbors n
+        select n.case_id, n.kind, n.id, n.excerpt from neighbors n
+    ), page as (
+        select * from results order by reason is not null, case_id desc, kind, id
+        limit page_size offset page_start
     )
-    select distinct on (s.case_id, s.kind, s.id)
-           s.case_id, p.number, p.title, s.kind, s.id, s.label, left(s.excerpt, 200), s.related
-    from results s join permitted p on p.id = s.case_id
-    order by s.case_id, s.kind, s.id, s.related, s.edge_id
+    select t.case_id, p.number, p.title, t.kind, t.id, e.label,
+           case when t.reason is not null then left(t.reason, 200)
+                else substr(e.detail, greatest(1, position(lower(term) in lower(e.detail)) - 50), 200) end,
+           t.reason is not null as related, totals.hits
+    -- Preserve the count on an empty page and only read long texts for the requested rows.
+    from (select count(*) as hits from results) totals
+    left join page t on true
+    left join permitted p on p.id = t.case_id
+    left join lateral (
+        select label, detail from entries
+        where case_id = t.case_id and kind = t.kind and id = t.id
+        limit 1
+    ) e on true
+    order by related, t.case_id desc, t.kind, t.id
 $$;
