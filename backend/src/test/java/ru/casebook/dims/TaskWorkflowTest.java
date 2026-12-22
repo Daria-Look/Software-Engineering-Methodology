@@ -1,0 +1,86 @@
+package ru.casebook.dims;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import ru.casebook.dims.task.TaskService;
+
+import java.time.Instant;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+class TaskWorkflowTest extends ApiTest {
+    @Autowired TaskService service;
+
+    @Test
+    void restrictsAssignmentsAndReviewsAndProtectsClosedCases() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var agent = employee(admin, "AGENT");
+        var assistant = employee(admin, "ASSISTANT");
+        long id = investigation(detective, agent, assistant);
+        var path = "/api/cases/" + id;
+        var tasks = path + "/tasks";
+        call(post(path + "/evidence"), agent.token(), evidenceData(), 403);
+        call(post(tasks), detective.token(), taskInput(employee(admin, "AGENT").id()), 400);
+        var invalid = taskInput(agent.id());
+        invalid.put("deadline", "2020-03-01T07:00:00Z");
+        call(post(tasks), detective.token(), invalid, 400);
+        var task = create(tasks, assistant.token(), taskInput(agent.id()));
+        assertThat(read("/api/tasks", agent.token()).size()).isOne();
+        var command = tasks + "/" + task.get("id") + "/commands";
+        call(post(command), detective.token(), Map.of("action", "START", "version", 0), 403);
+        call(post(command), agent.token(), Map.of("action", "START", "version", 0), 200);
+        call(post(command), agent.token(), Map.of("action", "SUBMIT", "text", "Показания получены", "version", 1), 200);
+        call(post(command), agent.token(), Map.of("action", "REVIEW", "version", 2), 403);
+        call(post(command), detective.token(), Map.of("action", "REVIEW", "version", 2), 200);
+        call(post(command), detective.token(), Map.of("action", "REWORK", "text", "Уточните время", "version", 3), 200);
+        call(post(command), agent.token(), Map.of("action", "START", "version", 4), 200);
+        create(path + "/evidence", agent.token(), evidenceData());
+        assertThat(read("/api/field/evidence", agent.token()).size()).isOne();
+        call(put(path + "/status"), detective.token(), Map.of("status", "CLOSED", "version", 0), 409);
+        change(path + "/status", detective.token(), Map.of("status", "CLOSED", "version", 0, "confirmPending", true));
+        var submit = Map.of("action", "SUBMIT", "text", "В 19 часов", "version", 5);
+        call(post(command), agent.token(), submit, 409);
+        change(path + "/status", detective.token(), Map.of("status", "IN_PROGRESS", "version", 1));
+        call(post(command), agent.token(), submit, 200);
+        call(post(command), detective.token(), Map.of("action", "REVIEW", "version", 6), 200);
+        var accepted = call(post(command), detective.token(), Map.of("action", "ACCEPT", "version", 7), 200);
+        assertThat(accepted.path("status").asText()).isEqualTo("ACCEPTED");
+        assertThat(read(path, detective.token()).path("openTasks").asLong()).isZero();
+        call(post(command), detective.token(), Map.of("action", "CANCEL", "version", 8), 409);
+    }
+
+    @Test
+    void handlesLateSubmissionReassignmentExtensionCancellationAndFailure() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var first = employee(admin, "AGENT");
+        var second = employee(admin, "AGENT");
+        long id = investigation(detective, first, second);
+        var path = "/api/cases/" + id + "/tasks";
+        long task = create(path, detective.token(), taskInput(first.id())).path("id").asLong();
+        String command = path + "/" + task + "/commands";
+        var transfer = Map.of("action", "REASSIGN", "version", 0, "assigneeId", second.id());
+        call(post(command), detective.token(), transfer, 200);
+        call(post(command), detective.token(), transfer, 409);
+        assertThat(read("/api/tasks", first.token()).isEmpty()).isTrue();
+        call(post(command), first.token(), Map.of("action", "START", "version", 1), 404);
+        call(post(command), detective.token(), Map.of("action", "EXTEND_DEADLINE", "version", 1,
+                "deadline", Instant.now().plusSeconds(200000).toString()), 200);
+        db.update("update tasks set deadline = current_timestamp - interval '1 minute' where id = ?", task);
+        service.checkDeadlines();
+        service.checkDeadlines();
+        var overdue = read("/api/tasks", second.token()).get(0);
+        assertThat(overdue.path("status").asText()).isEqualTo("OVERDUE");
+        assertThat(overdue.path("version").asLong()).isEqualTo(3);
+        call(post(command), second.token(), Map.of("action", "SUBMIT", "text", "Поздний ответ", "version", 3), 200);
+        var failed = create(path, detective.token(), taskInput(first.id())).get("id");
+        var failCommand = path + "/" + failed + "/commands";
+        call(post(failCommand), first.token(), Map.of("action", "FAIL", "version", 0), 400);
+        call(post(failCommand), first.token(), Map.of("action", "FAIL", "version", 0, "text", "Свидетель уехал"), 200);
+        var cancelled = create(path, detective.token(), taskInput(first.id())).get("id");
+        call(post(path + "/" + cancelled + "/commands"), detective.token(), Map.of("action", "CANCEL", "version", 0), 200);
+    }
+}
