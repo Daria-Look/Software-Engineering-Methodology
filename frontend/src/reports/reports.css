@@ -27,6 +27,6 @@
   body:has(.sheet) { background: white; color: black }
   #root:has(.sheet) :is(.mast, .crumb, .page-title, .skip, .network, .toast, .report-controls) { display: none }
   #content:has(.sheet) :is(.page, .report-layout, .sheet) { display: block; width: auto; margin: 0; padding: 0; border: 0 }
-  .sheet { font-size: 11pt; color: black; background: white; background: white; --title: black; --subtle: #222 }
+  .sheet { font-size: 11pt; color: black; background: white; --title: black; --subtle: #222 }
   .sheet pre { font-size: 10pt }
 }

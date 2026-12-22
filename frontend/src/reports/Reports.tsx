@@ -99,9 +99,14 @@ export function Reports({ file }: { file: CaseDetail }) {
               {preview ? 'Обновить предпросмотр' : 'Сформировать отчёт'}
             </button>
             {needsConfirmation && <>
-              <div className="notice caution">Ещё нет заключений по запросам {preview.openLabs.join(', ')}.</div>
+              <div className="notice caution">
+                {preview.openLabs.length === 1
+                  ? 'По запросу ' + preview.openLabs[0] + ' ещё нет заключения.'
+                  : 'По запросам ' + preview.openLabs.join(', ') + ' ещё нет заключений.'}
+              </div>
               <label className="check"><input type="checkbox" checked={pending} onChange={event => confirm(event.target.checked)} />
-                Утвердить без этих заключений</label>
+                {preview.openLabs.length === 1 ? 'Утвердить без заключения' : 'Утвердить без этих заключений'}
+              </label>
             </>}
             {preview && <button className="primary" onClick={() => action.run(approve)} disabled={outdated || needsConfirmation && !pending}>
               <Icon name="check" />Утвердить отчёт
