@@ -9,6 +9,49 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 class GraphTest extends ApiTest {
     @Test
+    void suggestsMatchingScenesWithoutAddingAnEdgeOrReadingOtherCases() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var assistant = employee(admin, "ASSISTANT");
+        var token = detective.token();
+        var path = "/api/cases/" + investigation(detective, assistant);
+        var other = "/api/cases/" + investigation(detective);
+        var evidence = evidenceData();
+        evidence.put("location", "Северный   вокзал");
+        var id = create(path + "/evidence", token, evidence).get("id");
+        var scenes = path + "/materials/scenes";
+        var byName = Map.of("address", "СЕВЕРНЫЙ вокзал", "description", "Зал ожидания");
+        create(other + "/materials/scenes", token, byName);
+        var address = create(scenes, token, byName);
+        var exact = create(scenes, token, Map.of("address", "Платформа 3", "description", "У выхода",
+                "observedAt", "2024-02-01T10:01:00Z", "coordinates", evidence.get("coordinates")));
+        create(scenes, token, Map.of("address", "Северный вокзал", "description", "Другой город",
+                "coordinates", Map.of("latitude", 52, "longitude", -1)));
+
+        var graph = path + "/graph";
+        var query = "/graph/scene-matches?evidenceId=" + id;
+        var matches = read(path + query, token);
+        assertThat(matches.size()).isEqualTo(2);
+        assertThat(matches.at("/0/id")).isEqualTo(exact.get("id"));
+        assertThat(matches.at("/0/byCoordinates").asBoolean()).isTrue();
+        assertThat(matches.at("/0/observedAt").asText()).isEqualTo("2024-02-01T10:01:00Z");
+        assertThat(matches.at("/1/id")).isEqualTo(address.get("id"));
+        assertThat(matches.at("/1/byCoordinates").asBoolean()).isFalse();
+        assertThat(read(other + query, token)).isEmpty();
+        call(get(path + query), assistant.token(), null, 403);
+        call(get(path + query), employee(admin, "DETECTIVE").token(), null, 404);
+        var before = read(graph, token);
+        assertThat(before.path("relationships")).isEmpty();
+        var reverse = Map.of("source", Map.of("type", "LOCATION", "id", exact.get("id")),
+                "target", Map.of("type", "EVIDENCE", "id", id), "relationshipType", "Обнаружена улика",
+                "confidence", 0.9, "importance", "HIGH");
+        call(post(graph), token, Map.of("expectedVersion", before.get("version"), "relationships", List.of(reverse)), 200);
+        var remaining = read(path + query, token);
+        assertThat(remaining.size()).isOne();
+        assertThat(remaining.at("/0/id")).isEqualTo(address.get("id"));
+    }
+
+    @Test
     void savesLinkedFactsAtomicallyAndChecksVisibilityAcrossReopening() throws Exception {
         var admin = login("admin");
         var detective = employee(admin, "DETECTIVE");

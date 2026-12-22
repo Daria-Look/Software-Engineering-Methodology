@@ -57,6 +57,12 @@ public class RelationshipGraphService {
         return new Graph(graph.version(), visible, edges, total, page, LIMIT);
     }
 
+    List<GraphRepository.SceneMatch> sceneMatches(Actor actor, long caseId, long evidenceId) {
+        actor.require(DETECTIVE);
+        if (access.read(actor, caseId).closed()) return List.of();
+        return graphs.sceneMatches(caseId, evidenceId);
+    }
+
     public Analysis analysis(Actor actor, long caseId) {
         actor.require(DETECTIVE, INSPECTOR);
         var file = access.read(actor, caseId);

@@ -37,6 +37,7 @@ async function checkPages(tokens, path, id) {
     ['/field/evidence',   403, 403, 403, 200, 403, 403],
     [path + '/materials', 200, 200, 200, 403, 403, 403],
     [path + '/graph',     200, 403, 403, 403, 403, 403],
+    [path + '/graph/scene-matches?evidenceId=1', 200, 403, 403, 403, 403, 403],
     [path + '/hypotheses', 200, 403, 403, 403, 403, 403],
     [path + '/reports',   200, 200, 403, 403, 403, 403],
     ['/tasks?caseId=' + id, 200, 200, 200, 200, 403, 403],

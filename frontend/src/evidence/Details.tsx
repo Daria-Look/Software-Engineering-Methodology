@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { coordinatesText, dateTime } from '../format'
+import { GraphEditor } from '../graph/GraphEditor'
+import { SceneMatches } from '../graph/SceneMatches'
 import { useLoad } from '../hooks'
 import { evidenceStates, evidenceTypes } from '../model'
-import type { Employee, Evidence, Revision } from '../model'
+import type { Analysis, Employee, Evidence, NodeRef, Revision } from '../model'
 import { useSession } from '../session'
 import { Attachments, Modal, PriorityMark, Status, Wait } from '../ui/common'
 import { Icon } from '../ui/Icon'
@@ -12,12 +14,24 @@ export function EvidenceDetails({ item, members, close, edit }: {
   item: Evidence; members: Employee[]; close: () => void; edit?: () => void
 }) {
   const { user } = useSession()
-  const path = '/cases/' + item.caseId + '/evidence/' + item.id
+  const base = '/cases/' + item.caseId
+  const path = base + '/evidence/' + item.id
+  const [target, choose] = useState<NodeRef>()
+  const analysis = useLoad<Analysis>(target ? base + '/hypotheses' : null)
   const [history, setHistory] = useState(false)
   const versions = useLoad<Revision[]>(history ? path + '/history' : null)
 
   function name(id: number) {
     return id === user.id ? user.fullName : members.find(m => m.id === id)?.fullName || 'Сотрудник № ' + id
+  }
+  if (target) {
+    const back = () => choose(undefined)
+    if (!analysis.data) return <Modal title="Создать связь" close={back}>
+      <div className="dialog-content"><Wait state={analysis} /></div>
+    </Modal>
+    return <GraphEditor path={base + '/graph'} analysis={analysis.data}
+      edit={{ type: 'link', source: { type: 'EVIDENCE', id: item.id }, target }}
+      close={back} saved={back} reload={analysis.reload} />
   }
   return <Modal title={item.title} close={close} wide>
     <div className="dialog-content stack">
@@ -35,6 +49,7 @@ export function EvidenceDetails({ item, members, close, edit }: {
         ['Зарегистрировал', name(item.createdBy)], ['Дата регистрации', dateTime(item.createdAt)],
       ]} />
       <Attachments files={item.files} path={id => path + '/files/' + id} />
+      {user.role === 'DETECTIVE' && edit && <SceneMatches base={base} evidenceId={item.id} choose={choose} />}
       <details className="detail-block" onToggle={event => setHistory(event.currentTarget.open)}>
         <summary>История описания</summary>
         {history && (versions.data ? versions.data.map(entry => <div className="entry" key={entry.revision}>

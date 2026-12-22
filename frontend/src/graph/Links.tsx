@@ -30,8 +30,11 @@ export interface LinkInput {
   source: string; target: string; relationshipType: string; importance: Priority; confidence: string; factRole: FactRole
 }
 
-export function newLink(source = ''): LinkInput {
-  return { source, target: '', relationshipType: '', importance: 'MEDIUM', confidence: '100', factRole: 'SUPPORTS' }
+export function newLink(source = '', target = ''): LinkInput {
+  return {
+    source, target, relationshipType: target ? 'Место обнаружения' : '',
+    importance: 'MEDIUM', confidence: target ? '' : '100', factRole: 'SUPPORTS',
+  }
 }
 
 export function LinkForm({ item, number, change, remove, subjects, theory }: {

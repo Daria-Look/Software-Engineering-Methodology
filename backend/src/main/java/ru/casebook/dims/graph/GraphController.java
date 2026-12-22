@@ -6,6 +6,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.casebook.dims.auth.Actor;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/cases/{caseId}")
 class GraphController {
@@ -21,6 +23,12 @@ class GraphController {
                 @RequestParam(defaultValue = "") @Size(max = 250) String q,
                 @RequestParam(defaultValue = "0") int page) {
         return service.view(actor, caseId, type, q, page);
+    }
+
+    @GetMapping("/graph/scene-matches")
+    List<GraphRepository.SceneMatch> sceneMatches(@AuthenticationPrincipal Actor actor, @PathVariable long caseId,
+                                                  @RequestParam long evidenceId) {
+        return service.sceneMatches(actor, caseId, evidenceId);
     }
 
     @GetMapping("/hypotheses")

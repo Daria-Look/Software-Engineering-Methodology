@@ -68,8 +68,15 @@ async function connectEvidence() {
   for (const kind of ['PERSON', 'LOCATION', 'INTERVIEW']) await visible('.node.' + kind)
   await click('#graph-actions button:last-child')
   await fillEvidence(evidence)
+  await type('dialog input[maxlength="2000"]', address)
   await submit()
   await textIn('.node-detail h2', evidence)
+  await textIn('.node-detail .scene-matches', address)
+  await click('.node-detail .scene-matches button')
+  await verifyProposal()
+  await click('dialog .dialog-actions button[type=button]')
+  await driver.wait(async () => !(await all('dialog[open]')).length, timeout, 'Отмена предложенной связи')
+  assert.equal((await all('.node-detail .relations li')).length, 0)
   await click('.node-detail .actions button')
   const target = 'dialog .relation-form .two:first-of-type label:last-child select'
   const location = await driver.executeScript(
@@ -81,6 +88,16 @@ async function connectEvidence() {
   await textIn('.node-detail .relations', 'Обнаружен у окна')
   await click('.node-detail a[href*="/evidence/"]')
   await textIn('dialog .dialog-heading', evidence)
+}
+
+async function verifyProposal() {
+  const form = 'dialog .relation-form'
+  const source = await visible(form + ' .two:first-of-type label:first-child select')
+  const target = await visible(form + ' .two:first-of-type label:last-child select')
+  assert.match(await source.getProperty('value'), /^EVIDENCE:/)
+  assert.match(await target.getProperty('value'), /^LOCATION:/)
+  assert.equal(await (await visible(form + ' input[maxlength="80"]')).getProperty('value'), 'Место обнаружения')
+  assert.equal(await (await visible(form + ' input[type=number]')).getProperty('value'), '')
 }
 
 async function requestLab(analyst) {
@@ -180,6 +197,36 @@ test('лицо, осмотр, опрос, ручная связь и хроно�
   const number = await requestLab(LAB_ANALYST)
   await findMaterials()
   await chronology(number)
+  await logout()
+})
+
+test('совпавший адрес в карточке улики становится связью только после проверки', async () => {
+  const { DETECTIVE } = await team('DETECTIVE')
+  await login(DETECTIVE.login)
+  await createCase('Подменённый конверт', 'Пропажа письма из читального зала', [])
+  await click('.tile[href$="/materials"]')
+  await click('.tabs[aria-label="Материалы"] button:nth-child(2)')
+  await inspectScene()
+  await click(backToCase)
+  await click('.case-summary a[href$="/evidence/new"]')
+  await fillEvidence('Почтовая марка')
+  await type('dialog input[maxlength="2000"]', address.toUpperCase())
+  await submit()
+  await textIn('dialog .scene-matches', 'Совпадает адрес')
+  await phone()
+  await checkTargets()
+  await click('dialog .scene-matches button')
+  await verifyProposal()
+  await type('dialog .relation-form input[type=number]', '95')
+  await submit()
+  await textIn('dialog .dialog-heading', 'Почтовая марка')
+  await dismiss()
+  await click(backToCase)
+  await click('.tile[href$="/graph"]')
+  await click('.node.EVIDENCE')
+  await textIn('.node-detail .relations', 'Место обнаружения')
+  await textIn('.node-detail .relations', address)
+  await checkWidth()
   await logout()
 })
 

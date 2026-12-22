@@ -75,6 +75,9 @@
 .node-detail .prose { max-height: 240px; overflow-y: auto }
 .relation-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px }
 .relation-head > div { min-width: 0 }
+.scene-matches .relation-head > div { flex: 1 1 180px; overflow-wrap: anywhere }
+.scene-matches a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center }
+.scene-matches small { display: block }
 .relations { padding: 0; list-style: none }
 .relations li { display: flex; gap: 6px 20px; flex-wrap: wrap; justify-content: space-between; font-size: 14px; align-items: center; padding-block: 14px; overflow-wrap: anywhere }
 .relations li + li { border-top: 1px solid var(--line) }

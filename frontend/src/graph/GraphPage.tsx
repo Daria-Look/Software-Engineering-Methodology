@@ -13,6 +13,7 @@ import { GraphEditor } from './GraphEditor'
 import type { Edition } from './GraphEditor'
 import { key, matches } from './layout'
 import { EdgeList, percent } from './Links'
+import { SceneMatches } from './SceneMatches'
 import './graph.css'
 
 type Tab = 'board' | 'theories' | 'links'
@@ -42,7 +43,7 @@ function TheoryList({ analysis, target, revise }: { analysis: Analysis; target?:
 
 function NodeMap({ graph, base, analysis, select, active, connect }: {
   graph: Graph; base: string; analysis: Analysis; active?: NodeRef; select: (ref: NodeRef) => void
-  connect?: (ref: NodeRef) => void
+  connect?: (ref: NodeRef, target?: NodeRef) => void
 }) {
   const current = graph.nodes.find(n => active && key(n.ref) === key(active)) ?? graph.nodes[0]
   if (!current) return <Empty title="Объекты не найдены" />
@@ -68,6 +69,8 @@ function NodeMap({ graph, base, analysis, select, active, connect }: {
       </div>
       <p className="prose">{current.detail}</p>
       {!!edges.length && <EdgeList analysis={analysis} edges={edges} />}
+      {connect && current.ref.type === 'EVIDENCE' && <SceneMatches key={analysis.version} base={base}
+        evidenceId={current.ref.id} choose={target => connect(current.ref, target)} />}
     </div>
   </>
 }
@@ -172,7 +175,7 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
           <button className="link" onClick={() => { search(''); filter(''); change(0) }}>Сбросить фильтры</button>
         </Empty> :
         <NodeMap base={base} graph={graph} analysis={analysis} active={active} select={select}
-          connect={canLink ? source => edit({ type: 'link', source }) : undefined} />}
+          connect={canLink ? (source, target) => edit({ type: 'link', source, target }) : undefined} />}
     </>}
     {tab === 'theories' && <TheoryList analysis={analysis} target={highlight}
       revise={writable ? theoryId => edit({ type: 'theory', theoryId }) : undefined} />}

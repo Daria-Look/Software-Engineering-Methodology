@@ -62,6 +62,19 @@ class RelationshipGraphServiceTest {
     }
 
     @Test
+    void suggestsScenesOnlyToDetectivesOnOpenCases() {
+        CaseFile file = mock();
+        when(access.read(detective, 9)).thenReturn(file);
+        GraphRepository.SceneMatch scene = mock();
+        when(graphs.sceneMatches(9, 2)).thenReturn(List.of(scene));
+        assertThat(service.sceneMatches(detective, 9, 2)).containsExactly(scene);
+        when(file.closed()).thenReturn(true);
+        assertThat(service.sceneMatches(detective, 9, 2)).isEmpty();
+        assertThatThrownBy(() -> service.sceneMatches(actor(4, INSPECTOR), 9, 2)).isInstanceOf(ApiException.class);
+        verify(graphs).sceneMatches(9, 2);
+    }
+
+    @Test
     void inspectorCanInspectHypothesesOnlyAfterClosure() {
         var inspector = actor(4, INSPECTOR);
         CaseFile file = mock();
