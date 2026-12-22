@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Notifications } from './account/Notifications'
 import { Profile } from './account/Profile'
-import { home } from './format'
+import { home, initials } from './format'
 import { useRoute } from './hooks'
 import { roles } from './model'
 import type { Role } from './model'
@@ -68,9 +68,10 @@ export function Workspace() {
         <div className="tools">
           <IconButton icon={dark ? 'sun' : 'moon'} label={dark ? 'Светлая тема' : 'Тёмная тема'} onClick={() => setDark(!dark)} />
           <Notifications />
-          <button type="button" className="profile" aria-label={'Мой профиль, ' + user.fullName}
+          <button type="button" className="profile"
+            aria-label={initials(user.fullName) + ' ' + roles[user.role] + ', мой профиль, ' + user.fullName}
             onClick={() => showProfile(true)}>
-            <Avatar name={user.fullName} /><span>{roles[user.role]}</span><Icon name="down" size={16} />
+            <Avatar name={user.fullName} /> <span>{roles[user.role]}</span><Icon name="down" size={16} />
           </button>
         </div>
       </div>

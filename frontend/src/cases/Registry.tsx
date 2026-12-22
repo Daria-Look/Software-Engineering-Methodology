@@ -12,7 +12,7 @@ import './cases.css'
 function CaseList({ rows }: { rows: CaseRow[] }) {
   return <table className="registry">
     <thead><tr>
-      <th>Название дела</th><th>Приоритет</th><th>Статус</th><th>Ответственный</th><th>Открыто</th><th />
+      <th>Название дела</th><th>Приоритет</th><th>Статус</th><th>Ответственный</th><th>Открыто</th><th aria-hidden="true" />
     </tr></thead>
     <tbody>{rows.map(item => <tr key={item.id}>
       <td><div className="subject">
@@ -23,7 +23,7 @@ function CaseList({ rows }: { rows: CaseRow[] }) {
       <td><Status code={item.status}>{caseStates[item.status]}</Status></td>
       <td><div className="identity"><Avatar name={item.responsible.fullName} />{item.responsible.fullName}</div></td>
       <td><time>{caseDate(item.openedAt)}</time></td>
-      <td><Icon name="right" size={17} /></td>
+      <td aria-hidden="true"><Icon name="right" size={17} /></td>
     </tr>)}</tbody>
   </table>
 }
