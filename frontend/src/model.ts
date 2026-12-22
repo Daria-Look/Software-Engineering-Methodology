@@ -53,6 +53,7 @@ export interface UserDetails { user: UserRow; jobTitle: string | null; officeAdd
 export interface AuditEntry {
   id: number
   actorId: number | null
+  actorName: string | null
   action: string
   objectType: string
   objectId: number | null

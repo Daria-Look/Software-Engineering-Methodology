@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.casebook.dims.api.PageResult;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.Map;
 
 @Service
@@ -20,9 +19,6 @@ public class AuditService {
         this.clock = clock;
     }
 
-    public record Entry(long id, Long actorId, String action, String objectType, Long objectId, Instant occurredAt,
-                        Map<String, Object> details) {}
-
     public void record(Long actorId, String action, String type, Long id, Map<String, Object> details) {
         logs.save(new AuditLog(actorId, action, type, id, clock.instant(), details));
     }
@@ -32,7 +28,7 @@ public class AuditService {
     }
 
     @Transactional(readOnly = true)
-    public PageResult<Entry> search(Long actorId, String type, int page, int size) {
-        return PageResult.from(logs.search(actorId, type, PageResult.request(page, size)).map(AuditLog::entry));
+    public PageResult<AuditEntry> search(Long actorId, String type, int page, int size) {
+        return PageResult.from(logs.search(actorId, type, PageResult.request(page, size)));
     }
 }

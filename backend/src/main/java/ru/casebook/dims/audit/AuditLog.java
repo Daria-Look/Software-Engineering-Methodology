@@ -32,8 +32,4 @@ class AuditLog extends EntityId {
         this.occurredAt = at;
         this.details = details;
     }
-
-    AuditService.Entry entry() {
-        return new AuditService.Entry(id(), actorId, action, objectType, objectId, occurredAt, details);
-    }
 }

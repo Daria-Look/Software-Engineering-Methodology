@@ -40,6 +40,10 @@ class CaseAccessTest extends ApiTest {
         call(post("/api/auth/login"), null, Map.of("login", assistant.login(), "password", PASSWORD), 401);
         assertThat(read(user, admin).at("/user/status").asText()).isEqualTo("BLOCKED");
         assertThat(read("/api/admin/users?status=BLOCKED&q=" + assistant.login(), admin).path("total").asLong()).isOne();
+        var history = read("/api/admin/audit?actorId=" + assistant.id() + "&size=1", admin);
+        assertThat(history.at("/items/0/actorName").asText()).isEqualTo("Сотрудник " + assistant.login());
+        assertThat(history.at("/items/0/actorId").asLong()).isEqualTo(assistant.id());
+        assertThat(history.toString()).doesNotContain("passwordHash");
     }
 
     @Test

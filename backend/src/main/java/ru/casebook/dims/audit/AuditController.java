@@ -14,10 +14,10 @@ class AuditController {
     }
 
     @GetMapping("/api/admin/audit")
-    PageResult<AuditService.Entry> list(@RequestParam(required = false) Long actorId,
-                                        @RequestParam(required = false) String objectType,
-                                        @RequestParam(defaultValue = "0") int page,
-                                        @RequestParam(defaultValue = "25") int size) {
+    PageResult<AuditEntry> list(@RequestParam(required = false) Long actorId,
+                                @RequestParam(required = false) String objectType,
+                                @RequestParam(defaultValue = "0") int page,
+                                @RequestParam(defaultValue = "25") int size) {
         return audit.search(actorId, objectType, page, size);
     }
 }

@@ -44,6 +44,11 @@ function objectName(entry: AuditEntry) {
   return (kinds[entry.objectType] ?? entry.objectType) + (entry.objectId ? ' № ' + entry.objectId : '')
 }
 
+function author(entry: AuditEntry) {
+  if (!entry.actorId) return 'Система'
+  return [entry.actorName, '№ ' + entry.actorId].filter(Boolean).join(' · ')
+}
+
 export function Audit({ actor }: { actor?: string }) {
   const [actorId, setActor] = useState(actor && /^\d+$/.test(actor) ? actor : '')
   const [objectType, choose] = useState('')
@@ -71,14 +76,14 @@ export function Audit({ actor }: { actor?: string }) {
     {!rows ? <Wait state={state} /> : !rows.total ? <Empty title="Записей нет" /> :
       <RecordTable label="Журнал" items={rows.items} columns={['Событие', 'Время', 'Объект', 'Сотрудник']}
         render={item => [<button onClick={() => open(item)}>{labels[item.action] ?? item.action}</button>,
-          <time>{dateTime(item.occurredAt)}</time>, objectName(item), item.actorId ? '№ ' + item.actorId : 'Система']} />}
+          <time>{dateTime(item.occurredAt)}</time>, objectName(item), author(item)]} />}
     {rows && <div className="list-foot"><span>Всего записей {rows.total}</span>
       <Pager page={rows} onChange={change} /></div>}
     {entry && <Modal title={labels[entry.action] ?? entry.action} close={() => open(undefined)} wide>
       <div className="dialog-content stack">
         <Facts rows={[
           ['Запись', '№ ' + entry.id], ['Когда', dateTime(entry.occurredAt)], ['Объект', objectName(entry)],
-          ['Сотрудник', entry.actorId ? '№ ' + entry.actorId : 'Система'],
+          ['Сотрудник', author(entry)],
           ...Object.entries(entry.details).map(([field, value]): [string, string] => [fields[field] ?? field, detail(field, value)]),
         ]} />
       </div>
