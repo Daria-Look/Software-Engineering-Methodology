@@ -1,6 +1,7 @@
 package ru.casebook.dims.report;
 
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import ru.casebook.dims.api.ApiException;
 import ru.casebook.dims.auth.Actor;
 import ru.casebook.dims.auth.Role;
@@ -50,7 +51,8 @@ class ReportBuilder {
     private record Event(Instant when, String heading, String body) {}
 
     ReportDocument build(Actor actor, CaseFile file, Options options) {
-        if (file.title().isBlank() || file.description().isBlank() || file.openedAt() == null || file.priority() == null) {
+        if (!StringUtils.hasText(file.title()) || !StringUtils.hasText(file.description()) || file.openedAt() == null
+                || file.priority() == null || file.status() == null || file.responsibleUserId() <= 0) {
             throw ApiException.invalid("Перед составлением отчёта заполните обязательные поля дела");
         }
         var context = materials.load(actor, file.id());

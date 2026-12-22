@@ -10,6 +10,29 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 class CaseAccessTest extends ApiTest {
     @Test
+    void requiresTheWholeCaseCardAndAssignsTheInitialStatusOnTheServer() throws Exception {
+        var admin = login("admin");
+        var inspector = employee(admin, "INSPECTOR");
+        var detective = employee(admin, "DETECTIVE");
+        var values = Map.<String, Object>of("title", "Кража на вокзале", "description", "Пропал багаж",
+                "openedAt", "2024-02-01", "priority", "HIGH", "responsibleUserId", detective.id());
+        for (String field : values.keySet()) {
+            var input = new java.util.HashMap<>(values);
+            input.remove(field);
+            call(post("/api/cases"), inspector.token(), input, 400);
+        }
+        var closed = new java.util.HashMap<>(values);
+        closed.put("status", "CLOSED");
+        call(post("/api/cases"), inspector.token(), closed, 400);
+        assertThat(read("/api/cases", inspector.token()).at("/cases/total").asLong()).isZero();
+        var first = create("/api/cases", inspector.token(), values);
+        var second = create("/api/cases", detective.token(), values);
+        assertThat(first.at("/summary/status").asText()).isEqualTo("NEW");
+        assertThat(first.at("/summary/responsible/id").asLong()).isEqualTo(detective.id());
+        assertThat(first.at("/summary/number").asText()).isNotBlank().isNotEqualTo(second.at("/summary/number").asText());
+    }
+
+    @Test
     void enforcesGrantsOnSearchAndDirectLinksAndRetainsBlockedAccounts() throws Exception {
         var admin = login("admin");
         var detective = employee(admin, "DETECTIVE");

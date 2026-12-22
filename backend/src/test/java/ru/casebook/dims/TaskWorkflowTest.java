@@ -24,6 +24,12 @@ class TaskWorkflowTest extends ApiTest {
         var tasks = path + "/tasks";
         call(post(path + "/evidence"), agent.token(), evidenceData(), 403);
         call(post(tasks), detective.token(), taskInput(employee(admin, "AGENT").id()), 400);
+        for (String field : taskInput(agent.id()).keySet()) {
+            var incomplete = taskInput(agent.id());
+            incomplete.remove(field);
+            call(post(tasks), detective.token(), incomplete, 400);
+        }
+        assertThat(read("/api/tasks", agent.token())).isEmpty();
         var invalid = taskInput(agent.id());
         invalid.put("deadline", "2020-03-01T07:00:00Z");
         call(post(tasks), detective.token(), invalid, 400);
