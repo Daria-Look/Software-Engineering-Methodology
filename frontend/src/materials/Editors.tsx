@@ -101,7 +101,7 @@ export function SceneEditor({ scene, ...props }: Props & { scene?: Scene }) {
 export function InterviewEditor({ interview, people, ...props }: Props & { interview?: Interview; people: Participant[] }) {
   const draft = useDraft(props.path + '/' + (interview?.id ?? 'new'), {
     personId: interview?.personId ?? 0, interviewedAt: localInput(interview?.interviewedAt),
-    credibility: interview?.credibility == null ? '' : String(interview.credibility * 100),
+    credibility: interview?.credibility == null ? '' : String(Number((interview.credibility * 100).toFixed(2))),
     transcript: interview?.transcript ?? '', version: interview?.version,
   })
   const { data, update } = draft

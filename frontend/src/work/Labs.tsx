@@ -22,7 +22,9 @@ export function Labs({ file, selected, evidenceId }: { file?: CaseDetail; select
   const analyst = user.role === 'LAB_ANALYST'
   const title = analyst ? 'Запросы на экспертизу' : 'Экспертизы'
   useTitle(title)
-  const item = selected && state.data?.find(row => row.id === Number(selected))
+  const item = selected === 'active' && file
+    ? state.data?.find(row => row.evidenceId === Number(evidenceId) && !row.result)
+    : state.data?.find(row => row.id === Number(selected))
   const term = q.trim().toLowerCase()
   const rows = state.data?.filter(row => (!status || row.status === status) && (!mine || row.analystId === user.id) &&
     [row.analysisType, row.caseNumber, row.caseTitle, row.number, row.evidenceTitle, row.inventoryNumber]

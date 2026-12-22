@@ -25,6 +25,8 @@ export function EvidenceDetails({ item, members, close, edit }: {
         <span className="number">{item.inventoryNumber}</span>
         <Status code={item.status}>{evidenceStates[item.status]}</Status>
         <PriorityMark level={item.importance} feminine />
+        {item.status === 'UNDER_EXAMINATION' && user.role !== 'AGENT' &&
+          <a className="case-link" href={'#/cases/' + item.caseId + '/labs/active/' + item.id}>Открыть запрос</a>}
       </div>
       <p className="prose">{item.description}</p>
       <Facts rows={[

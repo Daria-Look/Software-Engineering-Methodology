@@ -35,11 +35,11 @@ export function MaterialsPage({ file, section, selected }: { file: CaseDetail; s
   const scenes = data.scenes.filter(s => matches(s.address, s.description))
   const interviews = data.interviews.filter(i => matches(people.get(i.personId), i.transcript))
   const count = { people: participants.length, scenes: scenes.length, interviews: interviews.length }[kind]
-  const person = data.people.find(p => p.id === Number(selected))
-  const scene = data.scenes.find(s => s.id === Number(selected))
-  const interview = data.interviews.find(i => i.id === Number(selected))
+  const person = kind === 'people' ? data.people.find(p => p.id === Number(selected)) : undefined
+  const scene = kind === 'scenes' ? data.scenes.find(s => s.id === Number(selected)) : undefined
+  const interview = kind === 'interviews' ? data.interviews.find(i => i.id === Number(selected)) : undefined
   const canInterview = kind !== 'interviews' || data.people.length > 0
-  const item = { people: person, scenes: scene, interviews: interview }[kind]
+  const item = person ?? scene ?? interview
   const close = () => go(path)
   const editor = { path, close: editing ? () => edit(false) : close, done(id: number) {
     edit(false)
