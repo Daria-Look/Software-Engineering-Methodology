@@ -38,6 +38,33 @@ class EvidenceServiceTest {
     }
 
     @Test
+    void scopesFieldSearchHistoryAndDownloadsToTheAgentsOwnWork() {
+        var agent = actor(2, AGENT);
+        var item = persisted(new Evidence(1, 2, input("Медный ключ"), NOW), 8);
+        when(tasks.assigned(1, 2)).thenReturn(true);
+        when(evidence.search(1, "ключ", 2L)).thenReturn(List.of(item));
+        when(evidence.fieldNotes(2)).thenReturn(List.of(item));
+        when(evidence.findByCaseIdAndId(1, 8)).thenReturn(Optional.of(item));
+        var revision = new EvidenceVersionRepository.Revision(1, "Медный ключ", 2, NOW);
+        when(versions.findByEvidenceIdOrderByRevisionDesc(8)).thenReturn(List.of(revision));
+
+        assertThat(service.search(agent, 1, " ключ ")).containsExactly(service.detail(agent, 1, 8));
+        assertThat(service.fieldNotes(agent)).extracting("id").containsExactly(8L);
+        assertThat(service.history(agent, 1, 8)).containsExactly(revision);
+        service.download(agent, 1, 8, 3);
+        verify(attachments).download(EVIDENCE, 8, 3);
+        assertThatThrownBy(() -> service.fieldNotes(assistant)).isInstanceOf(ApiException.class);
+
+        var other = actor(3, AGENT);
+        when(tasks.assigned(1, 3)).thenReturn(true);
+        assertThatThrownBy(() -> service.detail(other, 1, 8)).hasMessageContaining("не найдена");
+        assertThatThrownBy(() -> service.history(other, 1, 8)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.download(other, 1, 8, 3)).isInstanceOf(ApiException.class);
+        verify(versions, only()).findByEvidenceIdOrderByRevisionDesc(8);
+        verify(attachments, times(1)).download(EVIDENCE, 8, 3);
+    }
+
+    @Test
     void firstSaveCreatesAnInventoryNumberAndRevision() {
         when(evidence.save(any())).thenAnswer(call -> {
             var item = persisted(call.getArgument(0, Evidence.class), 8);

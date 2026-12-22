@@ -3,6 +3,8 @@ package ru.casebook.dims.cases;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import ru.casebook.dims.api.ApiException;
 import ru.casebook.dims.audit.AuditService;
 import ru.casebook.dims.auth.Actor;
@@ -38,6 +40,41 @@ class CaseServiceTest {
     void prepare() {
         when(access.user(1)).thenReturn(owner);
         when(cases.workload(9)).thenReturn(pending);
+    }
+
+    @Test
+    void filtersCasesAndStatusCountersWithinTheSameMembership() {
+        var page = PageRequest.of(0, 10);
+        var file = persisted(new CaseFile(input, 1, NOW), 9);
+        file.register();
+        when(cases.search(1, "багаж", "HIGH", 1L, "NEW", page)).thenReturn(new PageImpl<>(List.of(file), page, 1));
+        when(users.findAllById(Set.of(1L))).thenReturn(List.of(owner));
+        CaseRepository.StatusCount count = mock();
+        when(count.getStatus()).thenReturn("NEW");
+        when(count.getTotal()).thenReturn(1L);
+        when(cases.totals(1, "багаж", "HIGH", 1L)).thenReturn(List.of(count));
+
+        var registry = service.list(actor, " багаж ", Priority.HIGH, 1L, CaseFile.Status.NEW, 0, 10);
+        assertThat(registry.totals()).containsEntry("NEW", 1L);
+        assertThat(registry.cases().items()).singleElement().satisfies(row -> {
+            assertThat(row.responsible().id()).isEqualTo(1);
+            assertThat(row.number()).isEqualTo("2026-9");
+        });
+        assertThatThrownBy(() -> service.list(actor, "", null, null, null, -1, 10))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.list(actor(2, AGENT), "", null, null, null, 0, 10))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void filtersTheStaffPickerAndLimitsTheOwnerListToInvestigationRoles() {
+        when(cases.owners(1)).thenReturn(List.of(owner));
+        var administrator = employee(2, ADMIN);
+        when(users.findByStatusOrderByFullName(UserAccount.Status.ACTIVE)).thenReturn(List.of(owner, administrator));
+        assertThat(service.owners(actor)).containsExactly(CaseController.Employee.of(owner));
+        assertThat(service.staff(actor)).containsExactly(CaseController.Employee.of(owner));
+        assertThatThrownBy(() -> service.owners(actor(3, LAB_ANALYST))).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.staff(actor(3, ASSISTANT))).isInstanceOf(ApiException.class);
     }
 
     @Test

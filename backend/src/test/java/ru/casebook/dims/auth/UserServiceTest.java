@@ -1,11 +1,16 @@
 package ru.casebook.dims.auth;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import ru.casebook.dims.api.ApiException;
 import ru.casebook.dims.audit.AuditService;
 import ru.casebook.dims.cases.CaseAccess;
+import ru.casebook.dims.cases.CaseFile;
+import ru.casebook.dims.cases.CaseRepository;
 import ru.casebook.dims.notification.NotificationService;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -22,7 +27,8 @@ class UserServiceTest {
     private final AuthService auth = mock();
     private final AuditService audit = mock();
     private final NotificationService notices = mock();
-    private final UserService service = new UserService(users, roles, mock(), access, auth, audit, notices, CLOCK);
+    private final CaseRepository cases = mock();
+    private final UserService service = new UserService(users, roles, cases, access, auth, audit, notices, CLOCK);
 
     private AccountRole role(Role value) {
         AccountRole role = mock();
@@ -35,6 +41,26 @@ class UserServiceTest {
         when(users.findById(2L)).thenReturn(Optional.of(user));
         when(users.lock(2L)).thenReturn(Optional.of(user));
         return user;
+    }
+
+    @Test
+    void mapsTheFilteredEmployeePageAndTheCasePickerWithoutExposingCredentials() {
+        var user = employee();
+        var page = PageRequest.of(1, 10);
+        when(users.search("Иван", Role.AGENT, UserAccount.Status.ACTIVE, page))
+                .thenReturn(new PageImpl<>(List.of(user), page, 11));
+        var result = service.search(" Иван ", Role.AGENT, UserAccount.Status.ACTIVE, 1, 10);
+        assertThat(result.total()).isEqualTo(11);
+        assertThat(result.items()).containsExactly(Row.of(user));
+        assertThatThrownBy(() -> service.search("", null, null, 0, 101)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.details(99)).hasMessageContaining("не найден");
+
+        CaseFile file = mock();
+        when(file.id()).thenReturn(8L);
+        when(file.title()).thenReturn("Пропажа");
+        when(file.number()).thenReturn("2026-8");
+        when(cases.directory()).thenReturn(List.of(file));
+        assertThat(service.directory()).containsExactly(new Option(8L, "Пропажа", "2026-8"));
     }
 
     @Test

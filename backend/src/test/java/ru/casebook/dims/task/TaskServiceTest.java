@@ -85,9 +85,13 @@ class TaskServiceTest {
 
     @Test
     void publishesTheResultOnlyAfterReviewAndAcceptance() {
+        when(access.hasAccess(1, 9)).thenReturn(true);
+        var detectives = List.of(employee(1, DETECTIVE), employee(3, DETECTIVE));
+        when(access.active(9, DETECTIVE)).thenReturn(detectives);
         task.start(2, NOW.minusSeconds(30));
         var submit = new Command(Action.SUBMIT, 0L, null, null, "Чемодан найден", null);
         assertThat(service.execute(agent, 9, 8, submit, List.of()).status()).isEqualTo(COMPLETED);
+        verify(notices, only()).send(eq(1L), eq("TASK_COMPLETED"), eq("TASK"), eq(8L), eq(9L), contains("Получен результат"));
         var review = new Command(Action.REVIEW, 0L, null, null, null, null);
         assertThat(service.execute(detective, 9, 8, review, null).status()).isEqualTo(CHECKING);
         verifyNoInteractions(events);

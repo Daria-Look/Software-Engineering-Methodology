@@ -57,6 +57,29 @@ class AuthServiceTest {
     }
 
     @Test
+    void updatesOnlyTheCurrentProfileAndRejectsAnOccupiedLogin() {
+        var actor = actor(7, Role.DETECTIVE);
+        AccountRole role = mock();
+        when(role.name()).thenReturn(Role.DETECTIVE);
+        var user = persisted(new UserAccount("one", "Иван", role, "encoded", NOW), 7);
+        when(users.findById(7L)).thenReturn(Optional.of(user));
+        var profile = new AuthController.Profile(" Иван Петров ", "PETROV", "Кабинет 9", "Детектив", 0L);
+        when(users.existsByLoginAndIdNot("petrov", 7L)).thenReturn(true, false);
+        assertThatThrownBy(() -> auth.profile(actor, profile)).hasMessageContaining("занят");
+        assertThat(auth.account(actor).login()).isEqualTo("one");
+        verifyNoInteractions(audit);
+
+        var changed = auth.profile(actor, profile);
+        assertThat(auth.account(actor)).isEqualTo(changed);
+        assertThat(changed.login()).isEqualTo("petrov");
+        assertThat(changed.fullName()).isEqualTo("Иван Петров");
+        assertThat(changed.officeAddress()).isEqualTo("Кабинет 9");
+        assertThat(changed.role()).isEqualTo(Role.DETECTIVE);
+        verify(audit, only()).record(7L, "PROFILE_UPDATED", "USER", 7L);
+        assertThatThrownBy(() -> auth.account(actor(99, Role.AGENT))).isInstanceOf(ApiException.class);
+    }
+
+    @Test
     void loginNormalizesTheNameAndSignsTheNewSessionWithItsOwnExpiry() {
         AccountRole role = mock();
         when(role.name()).thenReturn(Role.DETECTIVE);

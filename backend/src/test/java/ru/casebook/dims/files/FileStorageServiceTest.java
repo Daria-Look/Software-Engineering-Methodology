@@ -70,6 +70,21 @@ class FileStorageServiceTest {
     }
 
     @Test
+    void committedReportRemainsReadableAndMissingFilesAreReported() throws IOException {
+        byte[] contents = "Пропажа".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var stored = storage.report(contents);
+        var attachment = persisted(new Attachment(AttachmentService.Owner.REPORT, 7, "report.txt",
+                "text/plain", stored, 8, NOW), 5);
+        TransactionSynchronizationManager.getSynchronizations().forEach(
+                hook -> hook.afterCompletion(TransactionSynchronization.STATUS_COMMITTED));
+        var path = storage.verified(attachment);
+        assertThat(path).hasBinaryContent(contents);
+        Files.delete(path);
+        assertThatThrownBy(() -> storage.verified(attachment)).isInstanceOf(ApiException.class)
+                .hasMessageContaining("хранилище недоступно");
+    }
+
+    @Test
     void rejectsEmptyDocumentsAndBinaryDataInATextFile() {
         assertThatThrownBy(() -> storage.report(new byte[0])).hasMessage("Файл пуст");
         var bad = new MockMultipartFile("files", "record.txt", "text/plain", new byte[]{65, 0});
