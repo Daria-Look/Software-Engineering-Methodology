@@ -3,6 +3,7 @@ import { useLoad, useTitle } from '../hooks'
 import type { CaseDetail } from '../model'
 import { Breadcrumb, Empty, Wait } from '../ui/common'
 import { CaseOverview } from './CaseOverview'
+import { Labs } from '../work/Labs'
 import { Tasks } from '../work/Tasks'
 
 const sections: Record<string, string> = {
@@ -12,7 +13,7 @@ const sections: Record<string, string> = {
 
 interface Route { id: number; section?: string; selected?: string; target?: string }
 
-export function CasePage({ id, section, selected }: Route) {
+export function CasePage({ id, section, selected, target }: Route) {
   const path = '/cases/' + id
   const state = useLoad<CaseDetail>(path)
   const file = state.data
@@ -26,6 +27,7 @@ export function CasePage({ id, section, selected }: Route) {
       !section ? <CaseOverview file={file} reload={state.reload} /> :
       section === 'evidence' ? <EvidencePage file={file} selected={selected} /> :
       section === 'tasks' ? <Tasks file={file} selected={selected} /> :
+      section === 'labs' ? <Labs file={file} selected={selected} evidenceId={target} /> :
       <Empty title="Раздел недоступен" />}
   </div>
 }
