@@ -38,6 +38,16 @@ class GraphTest extends ApiTest {
         assertThat(saved.at("/subjects/2/ref/type").asText()).isEqualTo("EVIDENCE");
         assertThat(saved.at("/hypotheses/0/status").asText()).isEqualTo("DRAFT");
         assertThat(saved.at("/hypotheses/0/facts/0/relationshipId")).isEqualTo(saved.at("/relationships/0/id"));
+        var hits = search("Генри", detective);
+        assertThat(hits.path("total").asInt()).isEqualTo(3);
+        assertThat(hits.at("/items/2/kind").asText()).isEqualTo("EVIDENCE");
+        assertThat(hits.at("/items/2/excerpt").asText()).isEqualTo("Владеет · Генри");
+        assertThat(hits.at("/items/2/related").asBoolean()).isTrue();
+        assertThat(call(get("/api/cases/search").param("q", "Владеет"), detective.token(), null, 200)
+                .path("total").asInt()).isEqualTo(2);
+        for (var user : List.of(assistant, inspector)) {
+            assertThat(search("Генри", user).path("total").asInt()).isOne();
+        }
         var stale = call(post(graph), detective.token(), command, 409);
         assertThat(stale.at("/details/graph/nodes").size()).isEqualTo(4);
         var filtered = read(graph + "?type=PERSON", detective.token());
@@ -61,11 +71,14 @@ class GraphTest extends ApiTest {
         call(get(path + "/hypotheses"), inspector.token(), null, 403);
         change(path + "/status", detective.token(), Map.of("version", 0, "status", "CLOSED"));
         assertThat(read(path + "/hypotheses", inspector.token()).at("/hypotheses/0/status").asText()).isEqualTo("ACTIVE");
+        assertThat(search("Генри", inspector).path("total").asInt()).isEqualTo(3);
+        assertThat(search("Генри", assistant).path("total").asInt()).isOne();
         assertThat(call(post(preview), inspector.token(), options, 200).toString())
                 .contains("Ключ принадлежит Генри (На проверке)", "Свидетель узнал ключ",
                         "Опровергает — Генри (Владеет) → " + e.path("title").asText());
         call(post(graph), detective.token(), command, 409);
         change(path + "/status", inspector.token(), Map.of("version", 1, "status", "IN_PROGRESS"));
+        assertThat(search("Генри", inspector).path("total").asInt()).isOne();
         call(get(path + "/hypotheses"), inspector.token(), null, 403);
     }
 

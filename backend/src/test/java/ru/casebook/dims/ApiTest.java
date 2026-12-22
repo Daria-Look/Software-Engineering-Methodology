@@ -78,6 +78,10 @@ abstract class ApiTest {
                 .get("token").asText();
     }
 
+    JsonNode search(String term, Staff user) throws Exception {
+        return call(get("/api/cases/search").param("q", term), user.token(), null, 200);
+    }
+
     JsonNode read(String path, String token) throws Exception {
         return call(get(path), token, null, 200);
     }

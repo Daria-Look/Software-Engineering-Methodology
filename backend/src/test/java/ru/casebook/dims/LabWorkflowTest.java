@@ -49,6 +49,10 @@ class LabWorkflowTest extends ApiTest {
         change(assessment, detective.token(), Map.of("version", 3, "text", revised));
         var labs = "/api/labs?caseId=" + id;
         assertThat(read(labs, inspector.token()).at("/0/assessment/text").asText()).isEqualTo(revised);
+        assertThat(search("мастерской", inspector).at("/items/0/kind").asText()).isEqualTo("LAB");
+        assertThat(search("мастерской", assistant).path("total").asInt()).isZero();
+        assertThat(search("гипс", assistant)
+                .at("/items/0/excerpt").asText()).contains("гипс").doesNotContain(revised);
         for (var user : new Staff[]{assistant, analyst}) {
             assertThat(read(labs, user.token()).toString()).contains("В составе есть гипс").doesNotContain(revised);
         }

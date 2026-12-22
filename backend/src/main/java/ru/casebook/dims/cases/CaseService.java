@@ -57,6 +57,13 @@ class CaseService {
         return new Registry(PageResult.from(rows), counts);
     }
 
+    PageResult<SearchResult> search(Actor actor, String query, int page, int size) {
+        actor.require(DETECTIVE, INSPECTOR, ASSISTANT);
+        var hits = cases.materials(actor.id(), query.strip(), PageResult.request(page, size));
+        return PageResult.from(hits.map(hit -> new SearchResult(hit.getCaseId(), hit.getCaseNumber(),
+                hit.getCaseTitle(), hit.getKind(), hit.getId(), hit.getLabel(), hit.getExcerpt(), hit.isRelated())));
+    }
+
     List<Employee> owners(Actor actor) {
         actor.require(DETECTIVE, INSPECTOR, ASSISTANT);
         return cases.owners(actor.id()).stream().map(Employee::of).toList();

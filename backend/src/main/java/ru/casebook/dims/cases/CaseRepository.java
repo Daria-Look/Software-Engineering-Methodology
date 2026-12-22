@@ -43,6 +43,25 @@ public interface CaseRepository extends JpaRepository<CaseFile, Long> {
             " and (cast(:status as text) is null or c.status = :status)", nativeQuery = true)
     Page<CaseFile> search(long userId, String term, String priority, Long owner, String status, Pageable page);
 
+    interface SearchHit {
+        long getCaseId();
+        String getCaseNumber();
+        String getCaseTitle();
+        String getKind();
+        long getId();
+        String getLabel();
+        String getExcerpt();
+        boolean isRelated();
+    }
+
+    @Query(value = """
+            select case_id as "caseId", case_number as "caseNumber", case_title as "caseTitle",
+                   kind, id, label, excerpt, related
+            from search_case_materials(:userId, :term)
+            order by related, case_id desc, kind, id
+            """, countQuery = "select count(*) from search_case_materials(:userId, :term)", nativeQuery = true)
+    Page<SearchHit> materials(long userId, String term, Pageable page);
+
     interface StatusCount {
         String getStatus();
         long getTotal();
