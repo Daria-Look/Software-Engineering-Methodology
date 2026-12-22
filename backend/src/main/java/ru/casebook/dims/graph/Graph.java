@@ -20,7 +20,8 @@ public record Graph(long version, List<Node> nodes, List<Edge> relationships, in
     public record Fact(@NotNull @Positive Long relationshipId, @NotNull FactRole role) {}
     public record Theory(long id, String title, String description, BigDecimal confidenceLevel, State status,
                          List<Fact> facts, long createdBy, Instant createdAt, long version) {}
-    public record Analysis(long version, List<Theory> hypotheses, List<Edge> relationships) {}
+    public record Subject(Ref ref, String label) {}
+    public record Analysis(long version, List<Theory> hypotheses, List<Edge> relationships, List<Subject> subjects) {}
 
     record NewEdge(@Valid @NotNull Ref source, @Valid @NotNull Ref target,
                    @NotBlank @Size(max = 80) String relationshipType,

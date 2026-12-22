@@ -8,9 +8,6 @@ import ru.casebook.dims.api.ApiException;
 import ru.casebook.dims.audit.AuditService;
 import ru.casebook.dims.auth.Actor;
 import ru.casebook.dims.cases.CaseAccess;
-import ru.casebook.dims.cases.CaseFile;
-import ru.casebook.dims.evidence.EvidenceRepository;
-import ru.casebook.dims.materials.MaterialService;
 
 import java.time.Clock;
 import java.util.*;
@@ -27,20 +24,15 @@ public class RelationshipGraphService {
     private final GraphRepository graphs;
     private final RelationshipRepository relationships;
     private final HypothesisRepository hypotheses;
-    private final MaterialService materials;
-    private final EvidenceRepository evidence;
     private final CaseAccess access;
     private final AuditService audit;
     private final Clock clock;
 
     RelationshipGraphService(GraphRepository graphs, RelationshipRepository relationships,
-                             HypothesisRepository hypotheses, MaterialService materials, EvidenceRepository evidence,
-                             CaseAccess access, AuditService audit, Clock clock) {
+                             HypothesisRepository hypotheses, CaseAccess access, AuditService audit, Clock clock) {
         this.graphs = graphs;
         this.relationships = relationships;
         this.hypotheses = hypotheses;
-        this.materials = materials;
-        this.evidence = evidence;
         this.access = access;
         this.audit = audit;
         this.clock = clock;
@@ -48,8 +40,17 @@ public class RelationshipGraphService {
 
     public Graph view(Actor actor, long caseId, Type type, String q, int page) {
         actor.require(DETECTIVE);
-        var file = access.read(actor, caseId);
-        return slice(nodes(actor, file), analysis(actor, caseId), type, q, page);
+        access.read(actor, caseId);
+        if (page < 0) throw ApiException.invalid("Проверьте номер страницы");
+        var graph = graphs.findByCaseId(caseId);
+        var kind = type == null ? "" : type.name();
+        var term = q.strip();
+        var visible = graphs.nodes(caseId, kind, term, LIMIT, (long) page * LIMIT).stream()
+                .map(n -> new Node(n.ref(), n.getLabel(), n.getDetail(), n.getVersion())).toList();
+        var ids = visible.stream().map(Node::ref).collect(Collectors.toSet());
+        var edges = relationships.findByGraphIdOrderById(graph.id()).stream().map(Relationship::view)
+                .filter(e -> ids.contains(e.source()) && ids.contains(e.target())).toList();
+        return new Graph(graph.version(), visible, edges, graphs.countNodes(caseId, kind, term), page, LIMIT);
     }
 
     public Analysis analysis(Actor actor, long caseId) {
@@ -58,23 +59,23 @@ public class RelationshipGraphService {
         if (actor.role() == INSPECTOR && !file.closed()) throw ApiException.forbidden();
         var graph = graphs.findByCaseId(caseId);
         var edges = relationships.findByGraphIdOrderById(graph.id()).stream().map(Relationship::view).toList();
-        return new Analysis(graph.version(), theories(caseId), edges);
+        var subjects = graphs.subjects(caseId).stream().map(n -> new Subject(n.ref(), n.getLabel())).toList();
+        return new Analysis(graph.version(), theories(caseId), edges, subjects);
     }
 
     @Transactional
     public Analysis save(Actor actor, long caseId, Command command) {
         actor.require(DETECTIVE);
-        var file = access.edit(actor, caseId);
+        access.edit(actor, caseId);
         var graph = graphs.findByCaseId(caseId);
-        var nodes = nodes(actor, file);
         if (graph.version() != command.expectedVersion()) {
-            var current = slice(nodes, analysis(actor, caseId), null, "", 0);
+            var current = view(actor, caseId, null, "", 0);
             throw new ApiException(HttpStatus.CONFLICT, "GRAPH_CHANGED",
                     "Граф изменился. Проверьте связи по актуальной версии.", Map.of("graph", current));
         }
         var input = command.hypothesis();
         if (command.relationships().isEmpty() && input == null) throw ApiException.invalid("Добавьте связь или гипотезу");
-        var references = nodes.stream().map(Node::ref).collect(Collectors.toSet());
+        var references = graphs.subjects(caseId).stream().map(GraphRepository.Label::ref).collect(Collectors.toSet());
         var existing = relationships.findByGraphIdOrderById(graph.id());
         var facts = checkedFacts(input, existing);
         var identities = new HashSet<EdgeKey>();
@@ -144,44 +145,4 @@ public class RelationshipGraphService {
         return hypotheses.findByCaseIdOrderById(caseId).stream().map(Hypothesis::view).toList();
     }
 
-    private List<Node> nodes(Actor actor, CaseFile file) {
-        var result = new ArrayList<Node>();
-        result.add(new Node(new Ref(Type.CASE, file.id()), file.title(), file.description(), file.version()));
-        var context = materials.load(actor, file.id());
-        var names = new HashMap<Long, String>();
-        for (var person : context.people()) {
-            names.put(person.id(), person.fullName());
-            var detail = person.roleInCase() + (person.description() == null ? "" : ". " + person.description());
-            result.add(new Node(new Ref(Type.PERSON, person.id()), person.fullName(), detail, person.version()));
-        }
-        for (var item : evidence.findByCaseIdOrderByFoundAtDescIdDesc(file.id())) {
-            result.add(new Node(new Ref(Type.EVIDENCE, item.id()), item.title(),
-                    item.inventoryNumber() + ". " + item.description(), item.version()));
-        }
-        for (var scene : context.scenes()) {
-            result.add(new Node(new Ref(Type.LOCATION, scene.id()), scene.address(), scene.description(), scene.version()));
-        }
-        for (var interview : context.interviews()) {
-            result.add(new Node(new Ref(Type.INTERVIEW, interview.id()), "Опрос. " + names.get(interview.personId()),
-                    interview.transcript(), interview.version()));
-        }
-        for (var hypothesis : theories(file.id())) {
-            result.add(new Node(new Ref(Type.HYPOTHESIS, hypothesis.id()), hypothesis.title(),
-                    hypothesis.description(), hypothesis.version()));
-        }
-        return result;
-    }
-
-    private Graph slice(List<Node> nodes, Analysis analysis, Type type, String query, int page) {
-        if (page < 0) throw ApiException.invalid("Проверьте номер страницы");
-        var term = query.strip().toLowerCase(Locale.ROOT);
-        var found = nodes.stream().filter(n -> type == null || n.ref().type() == type)
-                .filter(n -> term.isEmpty() || n.label().toLowerCase(Locale.ROOT).contains(term)
-                        || n.detail().toLowerCase(Locale.ROOT).contains(term)).toList();
-        var visible = found.stream().skip((long) page * LIMIT).limit(LIMIT).toList();
-        var ids = visible.stream().map(Node::ref).collect(Collectors.toSet());
-        var edges = analysis.relationships().stream()
-                .filter(e -> ids.contains(e.source()) && ids.contains(e.target())).toList();
-        return new Graph(analysis.version(), visible, edges, found.size(), page, LIMIT);
-    }
 }

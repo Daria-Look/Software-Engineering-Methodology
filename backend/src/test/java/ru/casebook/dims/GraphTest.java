@@ -30,6 +30,8 @@ class GraphTest extends ApiTest {
         call(post(graph), assistant.token(), command, 403);
         var saved = call(post(graph), detective.token(), command, 200);
         assertThat(saved.get("version").asLong()).isEqualTo(3);
+        assertThat(saved.at("/subjects/1/label").asText()).isEqualTo("Генри");
+        assertThat(saved.at("/subjects/2/ref/type").asText()).isEqualTo("EVIDENCE");
         assertThat(saved.at("/hypotheses/0/status").asText()).isEqualTo("DRAFT");
         assertThat(saved.at("/hypotheses/0/facts/0/relationshipId")).isEqualTo(saved.at("/relationships/0/id"));
         var stale = call(post(graph), detective.token(), command, 409);

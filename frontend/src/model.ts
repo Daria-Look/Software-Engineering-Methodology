@@ -204,7 +204,8 @@ export interface Lab extends Work {
 }
 
 export interface NodeRef { type: NodeType; id: number }
-export interface GraphNode { ref: NodeRef; label: string; detail: string; version: number }
+export interface Subject { ref: NodeRef; label: string }
+export interface GraphNode extends Subject { detail: string; version: number }
 export interface Edge {
   id: number
   source: NodeRef
@@ -233,7 +234,7 @@ export interface Theory {
   createdAt: string
   version: number
 }
-export interface Analysis { version: number; hypotheses: Theory[]; relationships: Edge[] }
+export interface Analysis { version: number; hypotheses: Theory[]; relationships: Edge[]; subjects: Subject[] }
 export interface ReportPreview {
   title: string
   sections: { heading: string; paragraphs: string[] }[]
