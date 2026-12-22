@@ -36,7 +36,7 @@ class LabWorkflowTest extends ApiTest {
         change(target + "/accept", analyst.token(), Map.of("version", 0));
         call(put(target + "/accept"), analyst.token(), Map.of("version", 0), 409);
         assertThat(read(path + "/graph?type=LAB", detective.token()).get("nodes")).isEmpty();
-        var text = "Латунь. ".repeat(12500);
+        var text = "Латунь. ".repeat(12499) + "Образец.";
         assertThat(text).hasSize(100000);
         call(post(target + "/result"), analyst.token(), Map.of("version", 1, "conclusion", text + "Я"), 400);
         var conclusion = Map.of("version", 1, "conclusion", text, "resultText", "М".repeat(15000));
@@ -46,12 +46,12 @@ class LabWorkflowTest extends ApiTest {
         var result = call(multipart(target + "/result").file(meta).file(file), analyst.token(), null, 201);
         assertThat(result.get("status").asText()).isEqualTo("COMPLETED");
         assertThat(result.get("taskStatus").asText()).isEqualTo("COMPLETED");
-        assertThat(result.at("/result/conclusion").asText()).isEqualTo(text.strip());
+        assertThat(result.at("/result/conclusion").asText()).isEqualTo(text);
         assertThat(result.at("/result/resultText").asText()).hasSize(15000);
         assertThat(result.at("/result/files").size()).isOne();
         var graph = read(path + "/graph?type=LAB", detective.token());
         assertThat(graph.at("/nodes/0/ref/id")).isEqualTo(request.get("id"));
-        assertThat(graph.at("/nodes/0/detail").asText()).isEqualTo(text.strip());
+        assertThat(graph.at("/nodes/0/detail").asText()).isEqualTo(text);
         call(post(target + "/result"), analyst.token(), conclusion, 409);
         assertThat(read(path + "/evidence", detective.token()).at("/0/status").asText()).isEqualTo("EXAMINED");
         assertThat(read("/api/notifications", assistant.token()).toString()).contains("LAB_COMPLETED");
