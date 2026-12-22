@@ -50,6 +50,10 @@
 | @types/react-dom | 19.3.0 | MIT |
 | Vitest | 5.1.2 | MIT |
 | Selenium WebDriver | 4.55.0 | Apache-2.0 |
+| source-map-js | 1.3.0 | BSD-3-Clause |
+| JaCoCo | 0.8.14 | EPL-2.0 |
+| Apache JMeter | 5.6.3 | Apache-2.0 |
+| Newman | 6.2.3 | Apache-2.0 |
 
 ## Проверка при обновлении
 
