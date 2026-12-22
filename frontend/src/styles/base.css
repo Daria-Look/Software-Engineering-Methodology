@@ -199,6 +199,7 @@ dialog {
   overscroll-behavior: contain;
 }
 dialog.wide { width: min(736px, 100% - 32px) }
+dialog[open], dialog > form { display: flex; flex-direction: column; min-height: 0 }
 dialog::backdrop { background: rgb(5 19 41 / 53%) }
 .dialog-heading, .dialog-actions {
   display: flex;
@@ -207,18 +208,22 @@ dialog::backdrop { background: rgb(5 19 41 / 53%) }
   justify-content: space-between;
   padding: 14px var(--gap);
   background: var(--card);
-  position: sticky;
-  z-index: 1;
+  flex-shrink: 0;
 }
-.dialog-top { position: sticky; top: 0; z-index: 2 }
-.dialog-heading { position: static; border-bottom: 1px solid var(--line) }
+.dialog-top { flex-shrink: 0 }
+.dialog-heading { border-bottom: 1px solid var(--line) }
 .dialog-heading h2 { font-size: 25px; max-height: 20dvh; overflow-y: auto }
 .dialog-top .network { position: static }
 body:has(dialog[open]) #root > .network { display: none }
 .dialog-heading .icon-button { margin-right: -10px }
-.dialog-actions { bottom: 0; justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line) }
-.dialog-content { padding: 22px var(--gap) 26px }
-.dialog-content input, .dialog-content textarea, .dialog-content select { scroll-margin-block: 88px }
+.dialog-actions { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line) }
+.dialog-content { padding: 22px var(--gap) 26px; min-height: 0; overflow-y: auto; overscroll-behavior: contain }
+.dialog-content > * { flex-shrink: 0 }
+.dialog-content :focus { scroll-margin-block: 12px }
+@media (max-height: 480px) {
+  dialog[open], dialog > form { display: block }
+  .dialog-content { overflow-y: visible }
+}
 @media (max-width: 720px) {
   :root { --gutter: 16px }
   .notice { flex-wrap: wrap }

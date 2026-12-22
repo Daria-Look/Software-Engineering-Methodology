@@ -6,7 +6,7 @@ import { priorities, roles } from '../model'
 import type { CaseDetail, Priority, Task } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal } from '../ui/common'
-import { DraftNotice } from '../ui/fields'
+import { DraftNotice, FormBody } from '../ui/fields'
 
 export function Assignees({ file, except }: { file: CaseDetail; except?: number }) {
   return file.members.filter(m => m.active && m.id !== except && ['AGENT', 'ASSISTANT'].includes(m.role))
@@ -35,7 +35,7 @@ export function TaskCreator({ file, close }: { file: CaseDetail; close: () => vo
 
   return <Modal title="Назначить задачу" close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
-      <fieldset className="dialog-content stack" disabled={action.busy}>
+      <FormBody busy={action.busy}>
         <div className="muted">Дело № {number} · {title}</div>
         <DraftNotice draft={draft} />
         <label>Название задачи
@@ -65,7 +65,7 @@ export function TaskCreator({ file, close }: { file: CaseDetail; close: () => vo
           </label>
         </div>
         <Issue error={action.error} />
-      </fieldset>
+      </FormBody>
       <div className="dialog-actions">
         <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
         <button className="primary" disabled={!available || action.busy}>{action.busy ? 'Назначение…' : 'Назначить'}</button>

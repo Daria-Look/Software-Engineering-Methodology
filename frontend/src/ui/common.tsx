@@ -43,10 +43,14 @@ export function Loading({ label = 'Загрузка…' }: { label?: string }) {
 }
 
 export function Issue({ error, retry }: { error?: Error | null; retry?: () => void }) {
+  const alert = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (error && alert.current?.closest('dialog')) alert.current.scrollIntoView({ block: 'nearest' })
+  }, [error])
   if (!error) return null
   const fields = error instanceof ApiError && error.code === 'VALIDATION'
     ? [...new Set(Object.values(error.details).map(String))] : []
-  return <div className="notice problem" role="alert">
+  return <div className="notice problem" role="alert" ref={alert}>
     <Icon name="alert" />
     <div>{error.message}{fields.map(value => <div key={value}>{value}</div>)}</div>
     {retry && <button className="link" type="button" onClick={retry}>Повторить</button>}

@@ -7,7 +7,7 @@ import { priorities, roles } from '../model'
 import type { CaseDetail, Employee, Priority } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal, Search, Wait } from '../ui/common'
-import { DraftNotice } from '../ui/fields'
+import { DraftNotice, FormBody } from '../ui/fields'
 import type { IconName } from '../ui/Icon'
 
 export const categories: Record<string, IconName> = {
@@ -51,7 +51,7 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
 
   return <Modal title={item ? 'Изменить дело' : 'Новое дело'} close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(save) }}>
-      <fieldset className="dialog-content stack" disabled={action.busy}>
+      <FormBody busy={action.busy}>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Карточка изменилась. Сверьте данные с последней версией.
           <button type="button" className="link" onClick={draft.discard}>Загрузить с сервера</button>
@@ -99,7 +99,7 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
           </div>
         </details>)}
         <Issue error={action.error} retry={action.issue?.status === 409 ? reload : undefined} />
-      </fieldset>
+      </FormBody>
       <div className="dialog-actions">
         <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
         <button className="primary" disabled={action.busy || !people || stale}>

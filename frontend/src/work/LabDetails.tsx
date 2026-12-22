@@ -7,7 +7,7 @@ import { labStates, taskStates } from '../model'
 import type { Lab } from '../model'
 import { useSession } from '../session'
 import { Attachments, Issue, Modal, Status } from '../ui/common'
-import { DraftNotice, FilePicker } from '../ui/fields'
+import { DraftNotice, FormBody, FilePicker } from '../ui/fields'
 import { Facts } from '../ui/records'
 
 function resource(item: Lab) {
@@ -33,7 +33,7 @@ function Conclusion({ item, done, close }: { item: Lab; done: (result: Lab) => v
 
   return <Modal title="Заключение лаборатории" close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
-      <fieldset className="dialog-content stack" disabled={action.busy}>
+      <FormBody busy={action.busy}>
         <div><strong>{item.analysisType} · {item.inventoryNumber}</strong><p className="prose">{item.questions}</p></div>
         <DraftNotice draft={draft} />
         <label>Ход исследования (необязательно)
@@ -48,7 +48,7 @@ function Conclusion({ item, done, close }: { item: Lab; done: (result: Lab) => v
         <FilePicker draft={draft} progress={progress} />
         <small>После отправки изменить заключение нельзя.</small>
         <Issue error={action.error} />
-      </fieldset>
+      </FormBody>
       <div className="dialog-actions">
         <button type="button" onClick={close} disabled={action.busy}>Назад</button>
         <button className="primary" disabled={action.busy || !!draft.missing.length}>
