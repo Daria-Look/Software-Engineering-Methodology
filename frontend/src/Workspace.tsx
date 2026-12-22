@@ -53,7 +53,7 @@ export function Workspace() {
       event.preventDefault()
       document.getElementById('content')?.focus()
     }}>Перейти к содержимому</a>
-    <header className="mast">
+    <header className={user.role === 'AGENT' ? 'mast field-mast' : 'mast'}>
       <div className="wrap">
         <Brand href={home(user.role)} />
         <nav className="sections" aria-label="Разделы">
@@ -61,6 +61,9 @@ export function Workspace() {
             aria-current={route.split('/')[1] === name ? 'page' : undefined}>
             <Icon name={icon} />{text}
           </a>)}
+          {user.role === 'AGENT' && <button className="dock-profile" onClick={() => showProfile(true)}>
+            <Icon name="user" />Профиль
+          </button>}
         </nav>
         <div className="tools">
           <IconButton icon={dark ? 'sun' : 'moon'} label={dark ? 'Светлая тема' : 'Тёмная тема'} onClick={() => setDark(!dark)} />

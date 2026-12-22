@@ -1,5 +1,6 @@
 import { CasePage } from './cases/CasePage'
 import { Investigations } from './cases/Registry'
+import { EvidencePage } from './evidence/EvidencePage'
 import { home } from './format'
 import { useSession } from './session'
 import { Empty } from './ui/common'
@@ -7,10 +8,13 @@ import { Empty } from './ui/common'
 export function Pages({ route }: { route: string }) {
   const { user } = useSession()
   const start = home(user.role)
-  const [, page, id, section] = route.split('/')
+  const [, page, id, section, selected, target] = route.split('/')
+  if (page === 'field' && user.role === 'AGENT') {
+    return <div className="wrap page"><EvidencePage selected={id} caseId={section ? Number(section) : undefined} /></div>
+  }
   if (page === 'cases' && start === '/cases') {
     if (!id) return <Investigations />
-    if (/^\d+$/.test(id)) return <CasePage id={Number(id)} section={section} />
+    if (/^\d+$/.test(id)) return <CasePage id={Number(id)} section={section} selected={selected} target={target} />
   }
   return <div className="wrap page">
     <Empty title="Раздел недоступен"><a href={'#' + start}>Вернуться на главную</a></Empty>

@@ -1,3 +1,4 @@
+import { EvidencePage } from '../evidence/EvidencePage'
 import { useLoad, useTitle } from '../hooks'
 import type { CaseDetail } from '../model'
 import { Breadcrumb, Empty, Wait } from '../ui/common'
@@ -8,7 +9,9 @@ const sections: Record<string, string> = {
   graph: 'Гипотезы и связи', hypotheses: 'Гипотезы', reports: 'Итоговый отчёт',
 }
 
-export function CasePage({ id, section }: { id: number; section?: string }) {
+interface Route { id: number; section?: string; selected?: string; target?: string }
+
+export function CasePage({ id, section, selected }: Route) {
   const path = '/cases/' + id
   const state = useLoad<CaseDetail>(path)
   const file = state.data
@@ -18,7 +21,9 @@ export function CasePage({ id, section }: { id: number; section?: string }) {
   if (section) crumbs.push([sections[section] ?? 'Раздел'])
   return <div className="wrap page">
     <Breadcrumb items={crumbs} />
-    {!file ? <Wait state={state} /> : section ? <Empty title="Раздел недоступен" /> :
-      <CaseOverview file={file} reload={state.reload} />}
+    {!file ? <Wait state={state} /> :
+      !section ? <CaseOverview file={file} reload={state.reload} /> :
+      section === 'evidence' ? <EvidencePage file={file} selected={selected} /> :
+      <Empty title="Раздел недоступен" />}
   </div>
 }

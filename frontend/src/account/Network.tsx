@@ -12,19 +12,20 @@ export function Network() {
       setLost(!(event as CustomEvent<boolean>).detail)
     }
     function offline() { setLost(true) }
-    function online() {
-      if (!token()) setLost(false)
-      else api('/auth/me').catch(offline)
-    }
     window.addEventListener('casebook:network', changed)
     window.addEventListener('offline', offline)
-    window.addEventListener('online', online)
+    window.addEventListener('online', reconnect)
     return () => {
       window.removeEventListener('casebook:network', changed)
       window.removeEventListener('offline', offline)
-      window.removeEventListener('online', online)
+      window.removeEventListener('online', reconnect)
     }
   }, [])
+
+  function reconnect() {
+    if (!token()) setLost(!navigator.onLine)
+    else check.run(async () => { await api('/auth/me') })
+  }
 
   useEffect(() => {
     if (!lost) {
@@ -38,9 +39,8 @@ export function Network() {
   if (!lost) return null
   return <div className="network" role="alert">
     {alert ? 'Нестабильность сети, проверьте подключение к интернету' : 'Связь с сервером потеряна'}
-    <button className="link" disabled={check.busy} onClick={() => check.run(async () => {
-      if (token()) await api('/auth/me')
-      else if (navigator.onLine) setLost(false)
-    })}>{check.busy ? 'Проверяем…' : 'Повторить подключение'}</button>
+    <button className="link" disabled={check.busy} onClick={reconnect}>
+      {check.busy ? 'Проверяем…' : 'Повторить подключение'}
+    </button>
   </div>
 }

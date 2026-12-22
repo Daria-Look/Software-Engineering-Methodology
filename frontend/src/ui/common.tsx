@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { ApiError, download } from '../api'
+import { Network } from '../account/Network'
 import { byteSize, initials } from '../format'
 import { useAction } from '../hooks'
 import { priorities } from '../model'
@@ -90,9 +91,12 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
   }, [])
   return <dialog ref={ref} aria-labelledby={heading} className={wide ? 'wide' : ''}
     onCancel={event => { event.preventDefault(); if (!locked) close() }}>
-    <div className="dialog-heading">
-      <h2 id={heading}>{title}</h2>
-      <IconButton icon="close" label="Закрыть окно" disabled={locked} onClick={close} />
+    <div className="dialog-top">
+      <Network />
+      <div className="dialog-heading">
+        <h2 id={heading}>{title}</h2>
+        <IconButton icon="close" label="Закрыть окно" disabled={locked} onClick={close} />
+      </div>
     </div>
     {children}
   </dialog>
