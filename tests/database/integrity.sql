@@ -17,6 +17,7 @@ set local client_min_messages = warning;
 \ir ../../backend/src/main/resources/db/migration/V3__graph_and_files.sql
 \ir ../../backend/src/main/resources/db/migration/V4__access_revision.sql
 \ir ../../backend/src/main/resources/db/migration/V5__graph_nodes.sql
+\ir ../../backend/src/main/resources/db/migration/V6__investigation_results.sql
 \d :sandbox.*
 \ir fixtures.sql
 

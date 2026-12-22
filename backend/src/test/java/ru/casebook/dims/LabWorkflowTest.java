@@ -33,6 +33,7 @@ class LabWorkflowTest extends ApiTest {
         call(put(target + "/accept"), other.token(), Map.of("version", 0), 404);
         change(target + "/accept", analyst.token(), Map.of("version", 0));
         call(put(target + "/accept"), analyst.token(), Map.of("version", 0), 409);
+        assertThat(read(path + "/graph?type=LAB", detective.token()).get("nodes")).isEmpty();
         var conclusion = Map.of("version", 1, "conclusion", "Латунь", "resultText", "М".repeat(15000));
         call(post(target + "/result"), detective.token(), conclusion, 403);
         var meta = new MockMultipartFile("request", "", "application/json", json.writeValueAsBytes(conclusion));
@@ -42,6 +43,9 @@ class LabWorkflowTest extends ApiTest {
         assertThat(result.get("taskStatus").asText()).isEqualTo("COMPLETED");
         assertThat(result.at("/result/resultText").asText()).hasSize(15000);
         assertThat(result.at("/result/files").size()).isOne();
+        var graph = read(path + "/graph?type=LAB", detective.token());
+        assertThat(graph.at("/nodes/0/ref/id")).isEqualTo(request.get("id"));
+        assertThat(graph.at("/nodes/0/detail").asText()).isEqualTo("Латунь");
         call(post(target + "/result"), analyst.token(), conclusion, 409);
         assertThat(read(path + "/evidence", detective.token()).at("/0/status").asText()).isEqualTo("EXAMINED");
         assertThat(read("/api/notifications", assistant.token()).toString()).contains("LAB_COMPLETED");

@@ -11,6 +11,7 @@ import type { Camera, Point } from './layout'
 
 const icons: Record<NodeType, IconName> = {
   CASE: 'folder', EVIDENCE: 'search', PERSON: 'user', LOCATION: 'pin', INTERVIEW: 'notes', HYPOTHESIS: 'graph',
+  TASK: 'tasks', LAB: 'lab',
 }
 type Drag = { pointer: number; index: number; start: Point; origin: Point }
 const arrows: Record<string, Point> = {

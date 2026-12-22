@@ -46,8 +46,14 @@ class TaskWorkflowTest extends ApiTest {
         change(path + "/status", detective.token(), Map.of("status", "IN_PROGRESS", "version", 1));
         call(post(command), agent.token(), submit, 200);
         call(post(command), detective.token(), Map.of("action", "REVIEW", "version", 6), 200);
+        var before = read(path + "/graph?type=TASK", detective.token());
+        assertThat(before.get("nodes")).isEmpty();
         var accepted = call(post(command), detective.token(), Map.of("action", "ACCEPT", "version", 7), 200);
         assertThat(accepted.path("status").asText()).isEqualTo("ACCEPTED");
+        var graph = read(path + "/graph?type=TASK", detective.token());
+        assertThat(graph.path("version").asLong()).isEqualTo(before.path("version").asLong() + 1);
+        assertThat(graph.at("/nodes/0/ref/id")).isEqualTo(task.get("id"));
+        assertThat(graph.at("/nodes/0/detail").asText()).isEqualTo("В 19 часов");
         assertThat(read(path, detective.token()).path("openTasks").asLong()).isZero();
         call(post(command), detective.token(), Map.of("action", "CANCEL", "version", 8), 409);
     }

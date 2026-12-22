@@ -48,6 +48,8 @@ function detailPath(base: string, ref: NodeRef) {
     case 'INTERVIEW': return base + '/materials/interviews/' + ref.id
     case 'LOCATION': return base + '/materials/scenes/' + ref.id
     case 'HYPOTHESIS': return base + '/hypotheses/' + ref.id
+    case 'TASK': return base + '/tasks/' + ref.id
+    case 'LAB': return base + '/labs/' + ref.id
   }
 }
 

@@ -19,6 +19,7 @@ export const taskStates = {
 export const labStates = { CREATED: 'Создан', IN_PROGRESS: 'В работе', COMPLETED: 'Завершён' } as const
 export const nodeTypes = {
   CASE: 'Дело', EVIDENCE: 'Улика', PERSON: 'Персона', LOCATION: 'Место', INTERVIEW: 'Опрос', HYPOTHESIS: 'Гипотеза',
+  TASK: 'Результат поручения', LAB: 'Заключение экспертизы',
 } as const
 export const theoryStates = {
   DRAFT: 'Черновик', ACTIVE: 'На проверке', CONFIRMED: 'Подтверждена', REJECTED: 'Опровергнута',
