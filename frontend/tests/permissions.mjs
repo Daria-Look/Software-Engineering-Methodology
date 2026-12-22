@@ -30,6 +30,7 @@ async function checkPages(tokens, path, id) {
   const matrix = [
     ['/auth/me',          200, 200, 200, 200, 200, 200],
     ['/cases',            200, 200, 200, 403, 403, 403],
+    ['/cases/search?q=1', 200, 200, 200, 403, 403, 403],
     ['/cases/staff',      200, 200, 403, 403, 403, 403],
     [path,                200, 200, 200, 200, 403, 403],
     [path + '/evidence',  200, 200, 200, 200, 403, 403],

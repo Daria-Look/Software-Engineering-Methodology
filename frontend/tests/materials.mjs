@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { all, checkWidth, click, driver, login, logout, phone, timeout, visible } from './browser.mjs'
+import { all, checkTargets, checkWidth, click, driver, login, logout, phone, timeout, visible } from './browser.mjs'
 import { choose, createCase, dismiss, downloaded, fillEvidence, fillTask, setDate, submit, team, textIn, type } from './scenario.mjs'
 
 const backToCase = '.crumb a[href^="#/cases/"]'
@@ -118,6 +118,34 @@ async function requestLab(analyst) {
   return number
 }
 
+async function findMaterials() {
+  await click('nav.sections a[href="#/cases"]')
+  await type('.registry-tools input[type=search]', evidence)
+  await visible('.empty a[href="#/cases/search"]')
+  await checkTargets()
+  await click('.empty a[href="#/cases/search"]')
+  const search = '.material-search input'
+  assert.equal(await (await visible(search)).getProperty('value'), evidence)
+  await textIn('.records tr:first-child a', evidence)
+  await textIn('.records tbody', 'Обнаружен у окна')
+  await checkTargets()
+  await click('.records a[href*="/scenes/"]')
+  await textIn('dialog', address)
+  await driver.navigate().back()
+  await textIn('.records tbody', address)
+  await type(search, 'Несуществующая фраза')
+  await click('.material-search button[type=submit]')
+  await textIn('.empty', 'Совпадений нет')
+  await click('.material-search [aria-label="Очистить поиск"]')
+  await type(search, name)
+  await click('.material-search button[type=submit]')
+  await visible('.records a[href*="/people/"]')
+  await click('.records a[href*="/interviews/"]')
+  await textIn('dialog .prose', witness)
+  await dismiss()
+  await click(backToCase)
+}
+
 async function chronology(number) {
   await click('.tile[href$="/reports"]')
   const panel = '.report-controls fieldset'
@@ -150,6 +178,7 @@ test('лицо, осмотр, опрос, ручная связь и хроно�
   await click(backToCase)
   await connectEvidence()
   const number = await requestLab(LAB_ANALYST)
+  await findMaterials()
   await chronology(number)
   await logout()
 })

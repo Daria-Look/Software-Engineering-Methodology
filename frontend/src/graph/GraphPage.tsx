@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { EvidenceEditor } from '../evidence/Editor'
-import { dateTime, plural, query } from '../format'
+import { dateTime, detailPath, plural, query } from '../format'
 import { useDebounced, useLoad, useTitle } from '../hooks'
 import { PersonEditor } from '../materials/Editors'
 import { nodeTypes, theoryStates } from '../model'
@@ -38,19 +38,6 @@ function TheoryList({ analysis, target, revise }: { analysis: Analysis; target?:
         edges={analysis.relationships.filter(edge => theory.facts.some(f => f.relationshipId === edge.id))} />}
     </article>)}
   </div>
-}
-
-function detailPath(base: string, ref: NodeRef) {
-  switch (ref.type) {
-    case 'CASE': return base
-    case 'EVIDENCE': return base + '/evidence/' + ref.id
-    case 'PERSON': return base + '/materials/people/' + ref.id
-    case 'INTERVIEW': return base + '/materials/interviews/' + ref.id
-    case 'LOCATION': return base + '/materials/scenes/' + ref.id
-    case 'HYPOTHESIS': return base + '/hypotheses/' + ref.id
-    case 'TASK': return base + '/tasks/' + ref.id
-    case 'LAB': return base + '/labs/' + ref.id
-  }
 }
 
 function NodeMap({ graph, base, analysis, select, active, connect }: {

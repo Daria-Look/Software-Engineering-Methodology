@@ -65,10 +65,12 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   return <div className="empty"><h3>{title}</h3>{children}</div>
 }
 
-export function Search({ label, value, onChange }: { label: string; value: string; onChange: (q: string) => void }) {
+export function Search({ label, value, onChange, maxLength }: {
+  label: string; value: string; onChange: (q: string) => void; maxLength?: number
+}) {
   return <div className="search">
     <Icon name="search" />
-    <input type="search" aria-label={label} placeholder={label} value={value}
+    <input type="search" maxLength={maxLength} aria-label={label} placeholder={label} value={value}
       onChange={event => onChange(event.target.value)} />
     {value && <IconButton label="Очистить поиск" icon="close" onClick={() => onChange('')} />}
   </div>

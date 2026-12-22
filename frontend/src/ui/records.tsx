@@ -2,13 +2,14 @@ import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 import './records.css'
 
-export function RecordTable<T extends { id: number }>({ items, columns, render, label }: {
+export function RecordTable<T extends { id: number }>({ items, columns, render, label, rowKey }: {
+  rowKey?: (item: T) => string
   items: T[]; columns: string[]; render: (item: T) => ReactNode[]; label: string
 }) {
   return <div className="card records">
     <table aria-label={label}>
       <thead><tr>{columns.map(title => <th key={title} scope="col">{title}</th>)}<th aria-hidden="true" /></tr></thead>
-      <tbody>{items.map(item => <tr key={item.id}>
+      <tbody>{items.map(item => <tr key={rowKey ? rowKey(item) : item.id}>
         {render(item).map((value, i) => <td key={columns[i]} data-label={columns[i]}>{value}</td>)}
         <td aria-hidden="true"><Icon name="right" size={17} /></td>
       </tr>)}</tbody>
