@@ -5,6 +5,7 @@ export interface Session {
   user: Account
   setUser: (next: Account) => void
   message: (text: string) => void
+  flash: string
   signOut: () => void
 }
 

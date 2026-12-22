@@ -12,6 +12,7 @@
   }
   .field-mast .sections :is(a, button) {
     display: flex;
+    background: transparent;
     flex-direction: column;
     justify-content: center;
     gap: 5px;
@@ -40,6 +41,7 @@
 .tools { margin-left: auto; gap: 3px }
 .mast button { color: #fff }
 .mast button:hover { background: #ffffff19 }
+.mast .dock-profile { background: transparent }
 .bell { position: relative }
 .bell span { position: absolute; top: 1px; right: 0; min-width: 18px; line-height: 18px; padding-inline: 3px; border-radius: 12px; background: var(--gold); color: var(--bar); font-size: 11px }
 .profile { margin-left: 12px; gap: 10px; padding: 4px 6px; font-weight: 500 }
@@ -64,6 +66,8 @@
 .login form { padding: 32px 36px 38px; gap: 22px }
 .login h1 { font-size: 30px }
 .login .primary { margin-top: 6px; min-height: 48px; font-size: 16px }
+.modal-success { display: flex; padding: 9px 16px; gap: 8px; align-items: center; color: var(--good); background: var(--good-bg); font-size: 14px }
+body:has(dialog[open]) #root > .toast { display: none }
 .restore { padding: 64px var(--gutter); max-width: 560px; margin: auto }
 .inbox { padding-top: 6px }
 .notification { width: 100%; gap: 16px; text-align: left; padding: 15px 10px; font-weight: 400; justify-content: space-between; border-radius: 0 }

@@ -4,11 +4,15 @@ import { EvidencePage } from './evidence/EvidencePage'
 import { home } from './format'
 import { useSession } from './session'
 import { Empty } from './ui/common'
+import { Tasks } from './work/Tasks'
 
 export function Pages({ route }: { route: string }) {
   const { user } = useSession()
   const start = home(user.role)
   const [, page, id, section, selected, target] = route.split('/')
+  if (page === 'tasks' && (start === '/cases' || start === '/tasks')) {
+    return <div className="wrap page"><Tasks selected={id} /></div>
+  }
   if (page === 'field' && user.role === 'AGENT') {
     return <div className="wrap page"><EvidencePage selected={id} caseId={section ? Number(section) : undefined} /></div>
   }

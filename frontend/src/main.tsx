@@ -50,7 +50,7 @@ function App() {
 
   return <>
     <Network />
-    {user ? <SessionContext.Provider value={{ user, setUser, message, signOut }}>
+    {user ? <SessionContext.Provider value={{ user, setUser, message, signOut, flash }}>
       <Workspace />
       {flash && <div role="status" className="toast"><Icon name="check" />{flash}</div>}
     </SessionContext.Provider> : token() ? <div className="restore stack">

@@ -4,6 +4,7 @@ import { ApiError, download } from '../api'
 import { Network } from '../account/Network'
 import { byteSize, initials } from '../format'
 import { useAction } from '../hooks'
+import { useSession } from '../session'
 import { priorities } from '../model'
 import type { FileInfo, Page, Priority } from '../model'
 import { Icon } from './Icon'
@@ -83,6 +84,7 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
   title: string; children: ReactNode; close: () => void; locked?: boolean; wide?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const { flash } = useSession()
   const heading = useId()
   useEffect(() => {
     const dialog = ref.current!
@@ -93,6 +95,7 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
     onCancel={event => { event.preventDefault(); if (!locked) close() }}>
     <div className="dialog-top">
       <Network />
+      {flash && <div role="status" className="modal-success"><Icon name="check" />{flash}</div>}
       <div className="dialog-heading">
         <h2 id={heading}>{title}</h2>
         <IconButton icon="close" label="Закрыть окно" disabled={locked} onClick={close} />
