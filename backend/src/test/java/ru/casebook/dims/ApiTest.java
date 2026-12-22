@@ -95,6 +95,13 @@ abstract class ApiTest {
 
     record Staff(long id, String token, String login) {}
 
+    Map<String, Object> evidenceData() {
+        return new java.util.HashMap<>(Map.of(
+                "title", "Ключ", "description", "Ключ от чемодана", "location", "Вокзал",
+                "importance", "HIGH", "type", "MATERIAL", "foundAt", "2024-02-01T10:00:00Z",
+                "coordinates", Map.of("latitude", 51.5, "longitude", -0.14)));
+    }
+
     Staff employee(String admin, String role) throws Exception {
         var login = "user-" + UUID.randomUUID();
         var response = create("/api/admin/users", admin, Map.of(
