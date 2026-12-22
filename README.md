@@ -123,6 +123,17 @@ npm run build
 
 Сборка проверяет типы и записывает клиент в `frontend/dist`. Для локального просмотра сборки при работающем API используйте `npm run preview`.
 
+Браузерные тесты Selenium проверяют шесть ролей на примерах из `npm run sample`. Нужны запущенные сервер и клиент и установленный Chrome или Firefox. В отдельном терминале в каталоге `frontend` укажите пароли, которые использовали для загрузки примеров.
+
+```powershell
+$env:DIMS_ADMIN_PASSWORD = Read-Host 'Пароль admin' -MaskInput
+$env:DIMS_SAMPLE_PASSWORD = Read-Host 'Пароль демонстрационных сотрудников' -MaskInput
+$env:DIMS_BROWSER = 'chrome'
+npm run test:browser
+```
+
+Для Firefox замените `chrome` на `firefox`. Если Vite выбрал другой порт, укажите его в `DIMS_SITE_URL`, например `http://127.0.0.1:5174/`. Тесты не создают дел и не меняют материалы расследования. Входы и выходы записываются в журнал.
+
 [Версии и лицензии основных зависимостей](THIRD_PARTY_LICENSES.md)
 
 ## Диаграммы SAD
