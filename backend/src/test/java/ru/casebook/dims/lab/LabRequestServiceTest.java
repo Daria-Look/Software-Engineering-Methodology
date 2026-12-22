@@ -152,6 +152,7 @@ class LabRequestServiceTest {
         verify(access).edit(detective, 9);
         verify(requests).flush();
         verify(audit).record(eq(1L), eq("LAB_ASSESSED"), eq("LAB"), eq(8L), anyMap());
+        verify(events).publishEvent(new MaterialChanged(9));
         verify(results, never()).save(any());
     }
 

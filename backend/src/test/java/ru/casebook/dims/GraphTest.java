@@ -54,9 +54,16 @@ class GraphTest extends ApiTest {
         var updated = call(post(graph), detective.token(), Map.of("expectedVersion", 3, "relationships", List.of(),
                 "hypothesis", hypothesis), 200);
         assertThat(updated.at("/hypotheses/0/facts/0/role").asText()).isEqualTo("REFUTES");
+        var options = Map.of("format", "TXT", "template", "SECTIONS");
+        var preview = path + "/reports/preview";
+        assertThat(call(post(preview), inspector.token(), options, 200).toString())
+                .doesNotContain("Свидетель узнал ключ", "Владеет");
         call(get(path + "/hypotheses"), inspector.token(), null, 403);
         change(path + "/status", detective.token(), Map.of("version", 0, "status", "CLOSED"));
         assertThat(read(path + "/hypotheses", inspector.token()).at("/hypotheses/0/status").asText()).isEqualTo("ACTIVE");
+        assertThat(call(post(preview), inspector.token(), options, 200).toString())
+                .contains("Ключ принадлежит Генри (На проверке)", "Свидетель узнал ключ",
+                        "Опровергает — Генри (Владеет) → " + e.path("title").asText());
         call(post(graph), detective.token(), command, 409);
         change(path + "/status", inspector.token(), Map.of("version", 1, "status", "IN_PROGRESS"));
         call(get(path + "/hypotheses"), inspector.token(), null, 403);

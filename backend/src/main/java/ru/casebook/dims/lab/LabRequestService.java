@@ -138,6 +138,7 @@ class LabRequestService {
         lab.checkVersion(input.version());
         lab.assess(actor.id(), input.text(), clock.instant());
         audit.record(actor.id(), "LAB_ASSESSED", "LAB", id, Map.of("caseId", caseId, "version", input.version()));
+        events.publishEvent(new MaterialChanged(caseId));
         return response(actor, lab);
     }
 

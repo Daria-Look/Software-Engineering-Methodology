@@ -203,6 +203,7 @@ test('расследование от открытия дела до загру�
   await assessFindings(DETECTIVE)
   await connectResults()
   const terms = [title, evidence, analysis, conclusion, assessment, task, observation, hypothesis,
+    'Подтверждает — ' + evidence, 'Обнаружен при осмотре', 'Проверен экспертом',
     ...Object.values(people).map(user => user.fullName)]
   const hash = await approve(terms)
   await click('.crumb a[href^="#/cases/"]')
