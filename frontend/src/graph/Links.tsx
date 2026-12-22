@@ -22,7 +22,7 @@ export function EdgeList({ analysis, edges, facts, base }: {
     {edges.map(edge => {
       const role = facts?.find(fact => fact.relationshipId === edge.id)?.role
       return <li key={edge.id}>
-        <div className="relation-path">{subject(edge.source)} <span>· {edge.relationshipType} →</span> {subject(edge.target)}</div>
+        <div className="relation-path">{subject(edge.source)} <span>{edge.relationshipType}</span> {subject(edge.target)}</div>
         <div className="relation-meta">
           {role && <b className={role}>{roles[role]}</b>}
           <span>Уверенность {percent(edge.confidence)}</span><PriorityMark level={edge.importance} feminine />

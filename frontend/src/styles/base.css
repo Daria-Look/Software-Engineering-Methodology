@@ -385,15 +385,20 @@ body:has(dialog[open]) #root > .network { display: none }
   .two { grid-template-columns: minmax(0, 1fr) }
   input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px }
   dialog, dialog.wide { width: 100%; max-height: 100dvh; margin: auto }
-  .dialog-actions { padding: 12px 16px max(12px, env(safe-area-inset-bottom)) }
+  .dialog-actions { gap: 10px; padding: 12px 16px max(12px, env(safe-area-inset-bottom)) }
   .dialog-heading .icon-button { min-height: 44px; width: 44px }
-  .dialog-actions { gap: 10px }
-  .dialog-actions > button:not(.link) { flex: 1 1 auto; min-width: 86px; padding-inline: 10px }
-  .dialog-actions:has(> button:nth-child(2):last-child):not(:has(.link)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .dialog-actions > :is(button:not(.link), .button) { flex: 1 1 auto; min-width: 86px; padding-inline: 10px }
+  .dialog-actions:has(> :is(button, .button):nth-child(2):last-child):not(:has(.link)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .dialog-content { padding-block: 18px }
   .search input[type="search"] { font-size: 16px }
   .actions { gap: 8px }
   .actions :is(button, .button) { padding-inline: 12px }
+}
+@media (max-width: 460px) {
+  .dialog-actions:has(.lab-short) svg { display: none }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important }

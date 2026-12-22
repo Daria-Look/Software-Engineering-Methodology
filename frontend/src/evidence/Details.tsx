@@ -9,6 +9,7 @@ import { useSession } from '../session'
 import { Attachments, Modal, PriorityMark, Status, Wait } from '../ui/common'
 import { Icon } from '../ui/Icon'
 import { Facts } from '../ui/records'
+import { LabRequestLink } from '../work/LabCreator'
 
 export function EvidenceDetails({ item, members, caseNumber, close, edit }: {
   caseNumber?: string
@@ -62,8 +63,7 @@ export function EvidenceDetails({ item, members, caseNumber, close, edit }: {
     </div>
     {edit && <div className="dialog-actions">
       <button onClick={edit}><Icon name="edit" />Изменить</button>
-      {user.role !== 'AGENT' && <a className="button primary"
-        href={'#/cases/' + item.caseId + '/labs/new/' + item.id}><Icon name="lab" />Запросить экспертизу</a>}
+      {user.role !== 'AGENT' && <LabRequestLink caseId={item.caseId} evidenceId={item.id} />}
     </div>}
   </Modal>
 }

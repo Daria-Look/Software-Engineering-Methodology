@@ -7,6 +7,7 @@ import type { CaseDetail } from '../model'
 import { useSession } from '../session'
 import { Avatar, Issue, Modal, PriorityMark, Status } from '../ui/common'
 import { Icon } from '../ui/Icon'
+import { LabRequestLink } from '../work/LabCreator'
 import { Stamp } from './Stamp'
 import type { StampName } from './Stamp'
 import { CaseEditor } from './CaseEditor'
@@ -110,9 +111,7 @@ export function CaseOverview({ file, reload }: Props) {
       {contribute && <div className="actions">
         <a className="button primary" href={href + '/evidence/new'}><Icon name="plus" />Добавить улику</a>
         <a className="button" href={href + '/tasks/new'}>Назначить задачу</a>
-        <a className="button" href={href + '/labs/new'}>
-          <span className="lab-caption">Запросить экспертизу</span><span className="lab-short">На экспертизу</span>
-        </a>
+        <LabRequestLink caseId={row.id} />
         {user.role === 'DETECTIVE' && <a className="button" href={href + '/graph'}>Граф связей</a>}
       </div>}
     </div>

@@ -6,7 +6,16 @@ import type { CaseDetail, Evidence, Lab } from '../model'
 import { useSession } from '../session'
 import { Issue, Modal, Wait } from '../ui/common'
 import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
+import { Icon } from '../ui/Icon'
 import { Facts } from '../ui/records'
+
+export function LabRequestLink({ caseId, evidenceId }: { caseId: number; evidenceId?: number }) {
+  const path = '#/cases/' + caseId + '/labs/new'
+  return <a className={evidenceId ? 'button primary' : 'button'} href={evidenceId ? path + '/' + evidenceId : path}>
+    {evidenceId && <Icon name="lab" />}
+    <span className="lab-caption">Запросить экспертизу</span><span className="lab-short">На экспертизу</span>
+  </a>
+}
 
 export function LabCreator({ file, evidenceId, close, requests }: {
   file: CaseDetail; evidenceId?: string; close: () => void; requests: Lab[]
