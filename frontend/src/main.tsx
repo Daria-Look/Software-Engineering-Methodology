@@ -33,8 +33,15 @@ function App() {
   }, [])
   useEffect(() => {
     if (!flash) return
-    const handle = window.setTimeout(() => message(''), 4000)
-    return () => clearTimeout(handle)
+    const clear = () => message('')
+    const handle = window.setTimeout(clear, 4000)
+    window.addEventListener('click', clear, true)
+    window.addEventListener('keydown', clear, true)
+    return () => {
+      clearTimeout(handle)
+      window.removeEventListener('click', clear, true)
+      window.removeEventListener('keydown', clear, true)
+    }
   }, [flash])
 
   function signOut() {

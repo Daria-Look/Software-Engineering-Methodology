@@ -101,9 +101,14 @@ async function evidenceWithPhoto() {
   await submit()
   await visible('dialog .case-meta .status.REGISTERED')
   assert.equal(await driver.executeScript('return window.sawProgress'), true, 'Индикатор отправки файла')
+  const closeTop = async () => driver.executeScript(() =>
+    document.querySelector('.dialog-heading button').getBoundingClientRect().top)
+  const before = await closeTop()
   await verifyPhoto()
+  assert.ok(Math.abs(await closeTop() - before) <= 1, 'После скачивания файла кнопка закрытия сдвинулась')
   await dismiss()
   await textIn('.records tbody', 'Отпечаток пальца')
+  assert.equal((await all('.toast')).length, 0, 'Уведомление из закрытого окна не должно появиться повторно')
   await click('.crumb a:last-of-type[href^="#/cases/"]')
 }
 

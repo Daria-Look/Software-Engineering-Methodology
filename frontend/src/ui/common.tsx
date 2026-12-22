@@ -91,7 +91,11 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const { flash } = useSession()
+  const [confirmation, setConfirmation] = useState(flash)
   const heading = useId()
+  useEffect(() => {
+    if (flash) setConfirmation(flash)
+  }, [flash])
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
@@ -100,12 +104,12 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
   return <dialog ref={ref} aria-labelledby={heading} className={wide ? 'wide' : ''}
     onCancel={event => { event.preventDefault(); if (!locked) close() }}>
     <div className="dialog-top">
-      <Network />
-      {flash && <div role="status" className="modal-success"><Icon name="check" />{flash}</div>}
       <div className="dialog-heading">
         <h2 id={heading}>{title}</h2>
         <IconButton icon="close" label="Закрыть окно" disabled={locked} onClick={close} />
       </div>
+      <Network />
+      {confirmation && <div role="status" className="modal-success"><Icon name="check" />{confirmation}</div>}
     </div>
     {children}
   </dialog>
