@@ -68,13 +68,39 @@ class CaseAccessTest extends ApiTest {
     }
 
     @Test
+    void showsTheAgentOnlyTheAssignedCaseBriefAndPersonalTasks() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var agent = employee(admin, "AGENT");
+        var other = employee(admin, "AGENT");
+        var id = investigation(detective, agent, other);
+        var path = "/api/cases/" + id;
+        var restricted = "/api/cases/" + investigation(detective);
+        var brief = read(path, agent.token());
+        assertThat(brief.fieldNames()).toIterable().containsExactlyInAnyOrder(
+                "id", "number", "title", "status", "priority", "openedAt", "description");
+        assertThat(brief.get("description").asText()).isEqualTo("Пропал багаж");
+        assertThat(brief.get("id").asLong()).isEqualTo(id);
+        var mine = create(path + "/tasks", detective.token(), taskInput(agent.id()));
+        create(path + "/tasks", detective.token(), taskInput(other.id()));
+        var tasks = read("/api/tasks?caseId=" + id, agent.token());
+        assertThat(tasks.size()).isOne();
+        assertThat(tasks.at("/0/id")).isEqualTo(mine.get("id"));
+        call(get(restricted), agent.token(), null, 404);
+        call(get(restricted), null, null, 401);
+        call(get("/api/cases"), agent.token(), null, 403);
+        call(put(path + "/status"), agent.token(), Map.of("status", "CLOSED", "version", 0), 403);
+        call(put("/api/admin/users/" + agent.id() + "/access"), agent.token(),
+                Map.of("role", "DETECTIVE", "caseIds", List.of(id), "version", 0), 403);
+        assertThat(read(path, agent.token())).isEqualTo(brief);
+    }
+
+    @Test
     void enforcesTransitionsAndOptimisticVersion() throws Exception {
         var admin = login("admin");
         var inspector = employee(admin, "INSPECTOR");
-        var agent = employee(admin, "AGENT");
-        var id = investigation(inspector, agent);
+        var id = investigation(inspector);
         var path = "/api/cases/" + id;
-        call(get(path), agent.token(), null, 403);
         var close = Map.of("status", "CLOSED", "version", 0);
         var closed = change(path + "/status", inspector.token(), close);
         assertThat(closed.get("closedBy").asLong()).isEqualTo(inspector.id());

@@ -12,7 +12,7 @@ function destination(item: Notice, role: Role) {
   if (item.objectType === 'LAB') return '/labs/' + item.objectId
   if (item.objectType === 'LAB_TASK') return '/labs'
   if (item.objectType === 'REPORT') return '/cases/' + item.caseId + '/reports'
-  if (item.caseId && home(role) === '/cases') return '/cases/' + item.caseId
+  if (item.caseId && (home(role) === '/cases' || role === 'AGENT')) return '/cases/' + item.caseId
   return home(role)
 }
 

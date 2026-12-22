@@ -135,8 +135,7 @@ export function TaskDetails({ task, file, close, reload }: Props) {
         <Status code={current.status}>{taskStates[current.status]}</Status>
         <PriorityMark level={current.priority} />
       </div>
-      {user.role === 'AGENT' ? <div className="muted">Дело № {current.caseNumber} · {current.caseTitle}</div> :
-        <a className="case-link" href={'#/cases/' + current.caseId}>Дело № {current.caseNumber} · {current.caseTitle}</a>}
+      <a className="case-link" href={'#/cases/' + current.caseId}>Дело № {current.caseNumber} · {current.caseTitle}</a>
       <p className="prose">{current.description}</p>
       <Facts rows={[
         ['Исполнитель', current.assigneeName],

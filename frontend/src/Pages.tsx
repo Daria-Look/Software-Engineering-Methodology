@@ -1,6 +1,7 @@
 import { Audit } from './admin/Audit'
 import { Users } from './admin/Users'
 import { CasePage } from './cases/CasePage'
+import { FieldCase } from './cases/FieldCase'
 import { Investigations } from './cases/Registry'
 import { EvidencePage } from './evidence/EvidencePage'
 import { home } from './format'
@@ -27,6 +28,9 @@ export function Pages({ route }: { route: string }) {
   }
   if (page === 'field' && user.role === 'AGENT') {
     return <div className="wrap page"><EvidencePage selected={id} caseId={section ? Number(section) : undefined} /></div>
+  }
+  if (user.role === 'AGENT' && page === 'cases' && /^\d+$/.test(id) && !section) {
+    return <FieldCase id={Number(id)} />
   }
   if (page === 'cases' && start === '/cases') {
     if (!id) return <Investigations />

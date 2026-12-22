@@ -68,9 +68,14 @@ class CaseService {
                 .filter(u -> u.role() != ADMIN).map(Employee::of).toList();
     }
 
-    Detail get(Actor actor, long id) {
-        actor.require(DETECTIVE, INSPECTOR, ASSISTANT);
-        return detail(access.read(actor, id));
+    CaseView get(Actor actor, long id) {
+        actor.require(DETECTIVE, INSPECTOR, ASSISTANT, AGENT);
+        var file = access.read(actor, id);
+        if (actor.role() == AGENT) {
+            return new FieldBrief(file.id(), file.number(), file.title(), file.status(),
+                    file.priority(), file.openedAt(), file.description());
+        }
+        return detail(file);
     }
 
     @Transactional

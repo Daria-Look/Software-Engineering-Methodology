@@ -32,9 +32,12 @@ class CaseController {
     }
     record Row(long id, String number, String title, CaseFile.Status status, Priority priority, Instant openedAt,
                Employee responsible, String category) {}
+    sealed interface CaseView permits Detail, FieldBrief {}
+    record FieldBrief(long id, String number, String title, CaseFile.Status status, Priority priority,
+                      Instant openedAt, String description) implements CaseView {}
     record Detail(Row summary, String description, long createdBy, Instant closedAt, Long closedBy,
                   long version, List<Employee> members, long openTasks, long openLabs,
-                  long taskCount, long labCount, long evidenceCount) {}
+                  long taskCount, long labCount, long evidenceCount) implements CaseView {}
     record Registry(PageResult<Row> cases, Map<String, Long> totals) {}
     record StatusChange(@NotNull CaseFile.Status status, @NotNull Long version, boolean confirmPending) {}
 
@@ -60,7 +63,7 @@ class CaseController {
     }
 
     @GetMapping("/{id}")
-    Detail get(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
+    CaseView get(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
         return service.get(actor, id);
     }
 
