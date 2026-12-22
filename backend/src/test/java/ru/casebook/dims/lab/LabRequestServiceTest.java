@@ -138,6 +138,38 @@ class LabRequestServiceTest {
     }
 
     @Test
+    void detectiveRecordsAnAssessmentWithoutChangingTheLabResult() {
+        lab.accept(2, NOW);
+        lab.finish(2, "Мел", NOW);
+        var stored = persisted(new LabResult(8, 2, "Мел", "", NOW), 5);
+        when(results.findByLabRequestIdIn(List.of(8L))).thenReturn(List.of(stored));
+        var authors = List.of(employee(1, DETECTIVE), employee(2, LAB_ANALYST));
+        when(users.findAllById(List.of(2L, 1L))).thenReturn(authors);
+
+        var updated = service.assess(detective, 9, 8, new AssessmentInput(0L, " След из мастерской "));
+        assertThat(updated.assessment()).isEqualTo(new Assessment("След из мастерской", 1, "Сотрудник 1", NOW));
+        assertThat(updated.result().conclusion()).isEqualTo("Мел");
+        verify(access).edit(detective, 9);
+        verify(requests).flush();
+        verify(audit).record(eq(1L), eq("LAB_ASSESSED"), eq("LAB"), eq(8L), anyMap());
+        verify(results, never()).save(any());
+    }
+
+    @Test
+    void refusesAssessmentsBeforeCompletionOrForTheWrongRoleOrVersion() {
+        var input = new AssessmentInput(0L, "След из мастерской");
+        assertThatThrownBy(() -> service.assess(analyst, 9, 8, input)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.assess(detective, 9, 8, input)).hasMessageContaining("Дождитесь");
+        lab.accept(2, NOW);
+        lab.finish(2, "Мел", NOW);
+        assertThatThrownBy(() -> service.assess(detective, 9, 8, new AssessmentInput(1L, input.text())))
+                .isInstanceOf(ApiException.class);
+        verify(requests, never()).flush();
+        verifyNoInteractions(results, attachments, audit);
+        assertThat(lab.assessment()).isNull();
+    }
+
+    @Test
     void rejectsAnUnclaimedOrForeignConclusionBeforeSaving() {
         assertThatThrownBy(() -> service.finish(analyst, 9, 8, conclusion, null)).isInstanceOf(ApiException.class);
         lab.accept(3, NOW);

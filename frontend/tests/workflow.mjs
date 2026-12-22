@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { all, checkWidth, click, driver, login, logout, timeout, visible } from './browser.mjs'
-import { approve, attach, choose, createCase, dismiss, downloadReport, fillEvidence, fillTask, openCase, setDate,
+import { api, approve, attach, choose, createCase, dismiss, downloadReport, fillEvidence, fillTask, openCase, session, setDate,
   submit, team, textIn, type, verifyPhoto } from './scenario.mjs'
 
 const title = 'Кража имущества'
@@ -10,6 +10,7 @@ const task = 'Осмотр места происшествия'
 const observation = 'Следов взлома на окне нет'
 const analysis = 'Дактилоскопия'
 const conclusion = 'Отпечаток совпадает с контрольным образцом'
+const assessment = 'След оставлен с внутренней стороны рамы'
 const hypothesis = 'Вор вошёл через открытое окно'
 
 async function recordEvidence() {
@@ -112,13 +113,36 @@ async function addFact(index, target, relation) {
   await type(parent + ' input[maxlength="80"]', relation)
 }
 
-async function connectResults() {
+async function assessFindings(detective) {
   await openCase(title)
   await click('.tile[href$="/labs"]')
   await click('.records tbody a')
   await textIn('dialog', conclusion)
   await textIn('dialog', 'lab.txt')
+  await submit()
+  await click('dialog details summary')
+  await textIn('dialog details', conclusion)
+  await type('dialog textarea', assessment)
+  const second = await session(detective.login)
+  const [lab] = await api('/labs', second)
+  const earlier = 'Отпечаток оставлен на раме'
+  await api('/cases/' + lab.caseId + '/labs/' + lab.id + '/assessment', second,
+    { version: lab.version, text: earlier }, 'PUT')
+  await api('/auth/logout', second, null, 'POST')
+  await submit()
+  await click('dialog .notice.problem button')
+  await textIn('dialog .notice.caution', earlier)
+  assert.equal(await (await visible('dialog textarea')).getProperty('value'), assessment)
+  assert.equal(await (await visible('dialog .dialog-actions .primary')).isEnabled(), false)
+  await click('dialog .notice.caution button')
+  await submit()
+  await textIn('dialog .work-details', assessment)
+  await textIn('dialog .work-details', conclusion)
+  await textIn('dialog .work-details', detective.fullName)
   await click('dialog .case-link')
+}
+
+async function connectResults() {
   await click('.tile[href$="/graph"]')
   await visible('.node.LAB')
   await visible('.node.TASK')
@@ -176,8 +200,9 @@ test('расследование от открытия дела до загру�
   }
 
   await login(DETECTIVE.login)
+  await assessFindings(DETECTIVE)
   await connectResults()
-  const terms = [title, evidence, analysis, conclusion, task, observation, hypothesis,
+  const terms = [title, evidence, analysis, conclusion, assessment, task, observation, hypothesis,
     ...Object.values(people).map(user => user.fullName)]
   const hash = await approve(terms)
   await click('.crumb a[href^="#/cases/"]')

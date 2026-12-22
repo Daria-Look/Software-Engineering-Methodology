@@ -18,6 +18,7 @@ set local client_min_messages = warning;
 \ir ../../backend/src/main/resources/db/migration/V4__access_revision.sql
 \ir ../../backend/src/main/resources/db/migration/V5__graph_nodes.sql
 \ir ../../backend/src/main/resources/db/migration/V6__investigation_results.sql
+\ir ../../backend/src/main/resources/db/migration/V7__detective_assessment.sql
 \d :sandbox.*
 \ir fixtures.sql
 
@@ -96,6 +97,8 @@ begin
             invalid := e.fields;
             if e.relation = 'attachments'::regclass and other_owners ? fk.attname::text then
                 invalid := invalid || other_owners;
+            elsif fk.attname = 'assessed_by' then
+                invalid := invalid || e.change;
             end if;
             invalid := invalid || jsonb_build_object(fk.attname, -99999);
             insert into plan(relation, kind, statement, state, rule_name)
@@ -107,7 +110,7 @@ begin
         insert into plan(relation, kind, statement, state, rule_name)
         select e.relation, 'PK', pg_temp.insert_sql(e.relation, e.fields), '23505', conname
         from pg_constraint where conrelid = e.relation and contype = 'p';
-        if e.change is not null then
+        if e.change is not null and e.relation <> 'lab_requests'::regclass then
             insert into plan(relation, kind, statement) values
                 (e.relation, 'UPDATE', format('call pg_temp.verify_row(%L, %L, %L)', e.relation, e.fields, e.change));
         end if;
@@ -137,6 +140,11 @@ select relation, 'UNIQUE', pg_temp.insert_sql(relation, fields || '{"id": -8}' |
             then format('alter table %s drop constraint %I cascade', relation, relation || '_pkey') end
 from examples join pg_index on indrelid = relation join pg_class idx on indexrelid = idx.oid
 left join duplicates on idx.relname = rule where indisunique and not indisprimary;
+
+-- Keep the request active for the partial unique index, then populate the optional author FK.
+insert into plan(relation, kind, statement, persist)
+select relation, 'UPDATE', format('call pg_temp.verify_row(%L, %L, %L)', relation, fields, change), true
+from examples where relation = 'lab_requests'::regclass;
 
 -- NO ACTION is the declared policy on all links. Defer the other links for one deletion
 -- so the first violation cannot hide a missing guard on another FK to the same parent.
@@ -194,7 +202,7 @@ declare
 begin
     for e in select * from examples loop
         execute format('select count(*) from %s', e.relation) into row_count;
-        if row_count <> (select count(*) from plan where relation = e.relation and persist)
+        if row_count <> (select count(*) from plan where relation = e.relation and persist and kind = 'INSERT')
                         + (case when e.relation = 'roles'::regclass then 6 else 0 end) then
             raise exception 'Unexpected rows after rollback to savepoint in %', e.relation;
         end if;

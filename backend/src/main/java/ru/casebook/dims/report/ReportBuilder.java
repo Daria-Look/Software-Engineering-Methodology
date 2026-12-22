@@ -101,11 +101,17 @@ class ReportBuilder {
             if (finding == null) {
                 pending.add(request.number());
             } else {
-                result = finding.conclusion() + (finding.resultText().isBlank() ? "" : "\n" + finding.resultText());
+                result = "Лаборант — " + access.user(finding.analystId()).fullName() + "\n" + finding.conclusion()
+                        + (finding.resultText().isBlank() ? "" : "\n" + finding.resultText());
             }
             events.add(new Event(finding == null ? request.createdAt() : finding.completedAt(), "Экспертизы",
                     request.number() + ". " + request.analysisType() + " по улике " + request.evidence().inventoryNumber()
                             + "\n" + request.questions() + "\n" + result));
+            if (request.assessedBy() != null) {
+                var author = access.user(request.assessedBy()).fullName();
+                events.add(new Event(request.assessedAt(), "Заключения детектива",
+                        request.number() + ". " + author + "\n" + request.assessment()));
+            }
         }
         for (var task : tasks.findByCaseIdOrderById(file.id())) {
             if (!task.reviewRequired() || task.submittedAt() == null) continue;

@@ -26,6 +26,7 @@ import java.time.Clock;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static ru.casebook.dims.auth.Role.*;
 import static ru.casebook.dims.files.AttachmentService.Owner.*;
@@ -69,7 +70,7 @@ class LabRequestService {
     public List<Item> list(Actor actor, Long caseId) {
         actor.require(DETECTIVE, ASSISTANT, INSPECTOR, LAB_ANALYST);
         if (caseId != null) access.read(actor, caseId);
-        return items(requests.visible(actor.id(), caseId, actor.role() == LAB_ANALYST));
+        return items(actor, requests.visible(actor.id(), caseId, actor.role() == LAB_ANALYST));
     }
 
     public Item create(Actor actor, long caseId, Create input) {
@@ -99,7 +100,7 @@ class LabRequestService {
         }
         audit.record(actor.id(), "LAB_CREATED", "LAB", lab.id(), Map.of("evidenceId", item.id(), "taskId", task.id()));
         events.publishEvent(new MaterialChanged(caseId));
-        return response(lab);
+        return response(actor, lab);
     }
 
     public Item accept(Actor actor, long caseId, long id, long version) {
@@ -110,7 +111,7 @@ class LabRequestService {
         lab.accept(actor.id(), clock.instant());
         audit.record(actor.id(), "LAB_ACCEPTED", "LAB", id);
         notifyInitiator(lab, "Запрос принят в работу");
-        return response(lab);
+        return response(actor, lab);
     }
 
     public Item finish(Actor actor, long caseId, long id, Conclusion input, List<MultipartFile> files) {
@@ -127,7 +128,17 @@ class LabRequestService {
         audit.record(actor.id(), "LAB_COMPLETED", "LAB", id, Map.of("resultId", result.id(), "taskId", lab.task().id()));
         notifyInitiator(lab, "Получено заключение");
         events.publishEvent(new MaterialChanged(caseId));
-        return response(lab);
+        return response(actor, lab);
+    }
+
+    public Item assess(Actor actor, long caseId, long id, AssessmentInput input) {
+        actor.require(DETECTIVE);
+        access.edit(actor, caseId);
+        var lab = visible(actor, caseId, id);
+        lab.checkVersion(input.version());
+        lab.assess(actor.id(), input.text(), clock.instant());
+        audit.record(actor.id(), "LAB_ASSESSED", "LAB", id, Map.of("caseId", caseId, "version", input.version()));
+        return response(actor, lab);
     }
 
     @Transactional(readOnly = true)
@@ -153,16 +164,19 @@ class LabRequestService {
         }
     }
 
-    private Item response(LabRequest lab) {
+    private Item response(Actor actor, LabRequest lab) {
         requests.flush();
-        return items(List.of(lab)).get(0);
+        return items(actor, List.of(lab)).get(0);
     }
 
-    private List<Item> items(List<LabRequest> rows) {
+    private List<Item> items(Actor actor, List<LabRequest> rows) {
         if (rows.isEmpty()) return List.of();
         var byCase = cases.findAllById(rows.stream().map(LabRequest::caseId).distinct().toList()).stream()
                 .collect(Collectors.toMap(CaseFile::id, Function.identity()));
-        var analysts = users.findAllById(rows.stream().map(l -> l.task().assigneeId()).filter(Objects::nonNull).distinct().toList())
+        boolean canReadAssessment = actor.role() == DETECTIVE || actor.role() == INSPECTOR;
+        var authors = rows.stream().flatMap(l -> Stream.of(l.task().assigneeId(), canReadAssessment ? l.assessedBy() : null))
+                .filter(Objects::nonNull).distinct().toList();
+        var names = users.findAllById(authors)
                 .stream().collect(Collectors.toMap(UserAccount::id, UserAccount::fullName));
         var findings = results.findByLabRequestIdIn(rows.stream().map(LabRequest::id).toList()).stream()
                 .collect(Collectors.toMap(LabResult::labRequestId, Function.identity()));
@@ -175,10 +189,12 @@ class LabRequestService {
             var r = findings.get(l.id());
             var result = r == null ? null : new Result(r.id(), r.analystId(), r.conclusion(), r.resultText(),
                     r.completedAt(), files.getOrDefault(r.id(), List.of()));
+            var assessment = !canReadAssessment || l.assessedBy() == null ? null
+                    : new Assessment(l.assessment(), l.assessedBy(), names.get(l.assessedBy()), l.assessedAt());
             return new Item(l.id(), l.number(), l.caseId(), file.number(), file.title(), file.closed(), e.id(),
                     e.inventoryNumber(), e.title(), e.description(), originals.getOrDefault(e.id(), List.of()),
-                    task.id(), task.status(), task.assigneeId(), analysts.get(task.assigneeId()), l.initiatedBy(),
-                    l.analysisType(), l.questions(), task.deadline(), l.createdAt(), l.status(), l.version(), result);
+                    task.id(), task.status(), task.assigneeId(), names.get(task.assigneeId()), l.initiatedBy(),
+                    l.analysisType(), l.questions(), task.deadline(), l.createdAt(), l.status(), l.version(), result, assessment);
         }).toList();
     }
 }

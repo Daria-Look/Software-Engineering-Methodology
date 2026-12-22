@@ -54,7 +54,7 @@ export function Labs({ file, selected, evidenceId }: { file?: CaseDetail; select
         ]} />}
     {selected === 'new' && canCreate ? file ? <LabCreator file={file} evidenceId={evidenceId} requests={state.data ?? []} close={close} /> :
       <CasePicker section="labs" close={close} /> :
-      item ? <LabDetails item={item} close={close} reload={state.reload} /> :
+      item ? <LabDetails key={item.id} item={item} close={close} reload={state.reload} /> :
       selected && state.data && <div className="notice caution">Этот запрос недоступен.
         <button className="link" onClick={close}>К списку</button>
       </div>}

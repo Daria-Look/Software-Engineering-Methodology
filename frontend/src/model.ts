@@ -203,6 +203,7 @@ export interface Lab extends Work {
   createdAt: string
   status: LabStatus
   result: LabResult | null
+  assessment: { text: string; authorId: number; authorName: string; updatedAt: string } | null
 }
 
 export interface NodeRef { type: NodeType; id: number }

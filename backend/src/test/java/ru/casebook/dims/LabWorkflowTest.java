@@ -15,6 +15,50 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 class LabWorkflowTest extends ApiTest {
     @Test
+    void separatesTheDetectivesAssessmentFromTheAnalystsConclusionAndInvalidatesOldPreviews() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var inspector = employee(admin, "INSPECTOR");
+        var analyst = employee(admin, "LAB_ANALYST");
+        var assistant = employee(admin, "ASSISTANT");
+        long id = investigation(detective, inspector, analyst, assistant);
+        var base = "/api/cases/" + id;
+        var evidence = create(base + "/evidence", detective.token(), evidenceData());
+        var request = create(base + "/labs", detective.token(), labInput(evidence.path("id").asLong()));
+        var path = base + "/labs/" + request.get("id");
+        var assessment = path + "/assessment";
+        call(put(assessment), detective.token(), Map.of("version", 0, "text", "Пока нет результата"), 409);
+        change(path + "/accept", analyst.token(), Map.of("version", 0));
+        create(path + "/result", analyst.token(), Map.of("version", 1, "conclusion", "В составе есть гипс"));
+        var options = Map.of("format", "TXT", "template", "CHRONOLOGY");
+        var preview = call(post(base + "/reports/preview"), detective.token(), options, 200);
+        var text = "Мел.".repeat(2500);
+        var input = Map.of("version", 2, "text", text);
+        for (var user : new Staff[]{assistant, inspector, analyst}) call(put(assessment), user.token(), input, 403);
+        call(put(assessment), detective.token(), Map.of("version", 2, "text", " "), 400);
+        call(put(assessment), detective.token(), Map.of("version", 2, "text", "Я".repeat(100001)), 400);
+        var updated = change(assessment, detective.token(), input);
+        assertThat(updated.at("/assessment/text").asText()).hasSize(10000).isEqualTo(text);
+        assertThat(updated.at("/assessment/authorId").asLong()).isEqualTo(detective.id());
+        assertThat(updated.at("/result/conclusion").asText()).isEqualTo("В составе есть гипс");
+        call(put(assessment), detective.token(), input, 409);
+        call(post(base + "/reports"), detective.token(),
+                Map.of("options", options, "fingerprint", preview.get("fingerprint")), 409);
+
+        var revised = "Образец взят в мастерской";
+        change(assessment, detective.token(), Map.of("version", 3, "text", revised));
+        var labs = "/api/labs?caseId=" + id;
+        assertThat(read(labs, inspector.token()).at("/0/assessment/text").asText()).isEqualTo(revised);
+        for (var user : new Staff[]{assistant, analyst}) {
+            assertThat(read(labs, user.token()).toString()).contains("В составе есть гипс").doesNotContain(revised);
+        }
+        var report = call(post(base + "/reports/preview"), inspector.token(), options, 200);
+        assertThat(report.path("sections").toString()).contains("В составе есть гипс", revised, detective.login(), analyst.login());
+        change(base + "/status", detective.token(), Map.of("status", "CLOSED", "version", 0));
+        call(put(assessment), detective.token(), Map.of("version", 4, "text", "Новая запись"), 409);
+    }
+
+    @Test
     void notifiesTheLabQueueOnceAndAcceptsALateTextConclusion(@Autowired TaskService tasks) throws Exception {
         var admin = login("admin");
         var detective = employee(admin, "DETECTIVE");

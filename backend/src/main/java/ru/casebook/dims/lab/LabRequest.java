@@ -25,6 +25,9 @@ public class LabRequest extends Versioned {
     @Enumerated(EnumType.STRING)
     private Status status = Status.CREATED;
     private Instant createdAt;
+    private String assessment;
+    private Long assessedBy;
+    private Instant assessedAt;
 
     protected LabRequest() {}
 
@@ -57,6 +60,16 @@ public class LabRequest extends Versioned {
         status = Status.COMPLETED;
     }
 
+    void assess(long detective, String text, Instant now) {
+        if (status != Status.COMPLETED) throw ApiException.conflict("Дождитесь заключения лаборатории");
+        assessment = text.strip();
+        assessedBy = detective;
+        assessedAt = now;
+    }
+
+    public String assessment() { return assessment; }
+    public Long assessedBy() { return assessedBy; }
+    public Instant assessedAt() { return assessedAt; }
     public long caseId() { return caseId; }
     public Evidence evidence() { return evidence; }
     public TaskItem task() { return task; }

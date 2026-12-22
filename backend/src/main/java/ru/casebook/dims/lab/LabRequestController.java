@@ -35,11 +35,13 @@ class LabRequestController {
                       @Size(max = 100000) String resultText) {}
     record Result(long id, long analystId, String conclusion, String resultText, Instant completedAt,
                   List<FileInfo> files) {}
+    record AssessmentInput(@NotNull Long version, @NotBlank @Size(max = 100000) String text) {}
+    record Assessment(String text, long authorId, String authorName, Instant updatedAt) {}
     record Item(long id, String number, long caseId, String caseNumber, String caseTitle, boolean caseClosed,
                 long evidenceId, String inventoryNumber, String evidenceTitle, String evidenceDescription,
                 List<FileInfo> evidenceFiles, long taskId, TaskItem.Status taskStatus, Long analystId, String analystName,
                 long initiatedBy, String analysisType, String questions, Instant deadline, Instant createdAt,
-                LabRequest.Status status, long version, Result result) {}
+                LabRequest.Status status, long version, Result result, Assessment assessment) {}
 
     @GetMapping("/labs/substances")
     List<SubstanceCatalog.Entry> substances(@AuthenticationPrincipal Actor actor) {
@@ -76,6 +78,12 @@ class LabRequestController {
     Item deliver(@AuthenticationPrincipal Actor actor, @PathVariable long caseId, @PathVariable long id,
                  @RequestPart @Valid Conclusion request, @RequestPart(required = false) List<MultipartFile> files) {
         return service.finish(actor, caseId, id, request, files);
+    }
+
+    @PutMapping(COLLECTION + "/{id}/assessment")
+    Item assess(@AuthenticationPrincipal Actor actor, @PathVariable long caseId, @PathVariable long id,
+                @RequestBody @Valid AssessmentInput input) {
+        return service.assess(actor, caseId, id, input);
     }
 
     @GetMapping(COLLECTION + "/{id}/files/{fileId}")
