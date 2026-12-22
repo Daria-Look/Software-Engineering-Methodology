@@ -1,0 +1,5 @@
+.toolbar input.audit-filter { max-width: 260px }
+.check .mono { white-space: nowrap }
+@media (max-width: 640px) {
+  .toolbar input.audit-filter { max-width: none }
+}

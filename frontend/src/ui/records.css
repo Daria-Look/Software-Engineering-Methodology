@@ -7,9 +7,10 @@
 .records td:last-child { width: 44px; padding-left: 4px; color: var(--accent) }
 .records tbody tr { position: relative }
 .records tbody tr:is(:hover, :focus-within) { background: var(--hover) }
-.records td:first-child a { font: bold 18px/1.26 var(--serif); color: var(--title); text-decoration: none }
-.records td:first-child a::after { position: absolute; content: ''; inset: 0 }
-.records td:first-child a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px }
+.records td:first-child :is(a, button) { font: bold 18px/1.26 var(--serif); color: var(--title); text-decoration: none }
+.records td:first-child button { text-align: left; background: transparent; padding: 0; border: 0; min-height: 0 }
+.records td:first-child :is(a, button)::after { position: absolute; content: ''; inset: 0 }
+.records td:first-child :is(a, button):hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px }
 .records td small { display: block; margin-top: 4px }
 .records time { white-space: nowrap; font-variant-numeric: tabular-nums }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr)); gap: 14px 20px }
