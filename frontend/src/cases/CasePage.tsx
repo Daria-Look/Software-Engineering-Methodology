@@ -1,5 +1,6 @@
 import { EvidencePage } from '../evidence/EvidencePage'
 import { useLoad, useTitle } from '../hooks'
+import { MaterialsPage } from '../materials/MaterialsPage'
 import type { CaseDetail } from '../model'
 import { Breadcrumb, Empty, Wait } from '../ui/common'
 import { CaseOverview } from './CaseOverview'
@@ -28,6 +29,7 @@ export function CasePage({ id, section, selected, target }: Route) {
       section === 'evidence' ? <EvidencePage file={file} selected={selected} /> :
       section === 'tasks' ? <Tasks file={file} selected={selected} /> :
       section === 'labs' ? <Labs file={file} selected={selected} evidenceId={target} /> :
+      section === 'materials' ? <MaterialsPage file={file} section={selected} selected={target} /> :
       <Empty title="Раздел недоступен" />}
   </div>
 }
