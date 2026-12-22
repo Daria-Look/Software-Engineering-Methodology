@@ -1,7 +1,7 @@
 .records { border-color: var(--sunken); background: var(--card) }
 .records table { width: 100%; text-align: left; border-collapse: separate; border-spacing: 0; border-top: 1px solid var(--border); border-left: 1px solid var(--border); font-size: 14px }
 .records th, .records td { border: solid var(--border); border-width: 0 1px 1px 0 }
-.records th { background: var(--tint); font: bold 14px/1.18 Arial, sans-serif; padding: 14px 18px }
+.records th { padding: 14px 18px }
 .records td { padding: 16px 18px; max-width: 26ch; overflow-wrap: anywhere }
 .records td:first-child { width: 38%; max-width: 44ch }
 .records :is(th,td):first-child { padding-left: 22px }

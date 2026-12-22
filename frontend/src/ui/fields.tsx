@@ -98,7 +98,7 @@ export function FilePicker({ draft, progress }: {
         onClick={() => { changeFiles(files.filter((_, n) => n !== i)); setError(undefined) }} />
     </div>)}
     {progress != null && files.length > 0 && <div role="status" className="upload">
-      <progress value={progress} max="100" />
+      <progress aria-label="Отправка файлов" value={progress} max="100" />
       {progress < 100 ? progress + '%' : 'Проверяем файлы…'}
     </div>}
   </div>
