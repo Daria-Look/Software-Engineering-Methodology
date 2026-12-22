@@ -45,7 +45,7 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
   }
 
   return <Modal title={item ? 'Изменить дело' : 'Новое дело'} close={close} locked={action.busy} wide>
-    <form onSubmit={event => { event.preventDefault(); action.run(save) }}>
+    <form className="case-form" onSubmit={event => { event.preventDefault(); action.run(save) }}>
       <FormBody busy={action.busy}>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Карточка изменилась. Сверьте данные с последней версией.

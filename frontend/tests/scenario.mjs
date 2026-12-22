@@ -95,7 +95,7 @@ export async function submit() {
 
 export async function dismiss() {
   await click('.dialog-heading button')
-  await driver.wait(async () => !(await all('dialog[open]')).length, timeout)
+  await driver.wait(async () => !(await all('dialog[open]')).length, timeout, 'Окно должно закрыться после нажатия на крестик')
 }
 
 export async function openCase(title) {

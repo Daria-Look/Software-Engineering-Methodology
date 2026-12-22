@@ -64,8 +64,22 @@ async function editAndCancel(title) {
   await type(input, 'Несохранённая версия')
   await click('dialog .dialog-actions button[type=button]')
   await textIn('.case-summary .prose', description)
+  await driver.executeScript(() => {
+    window.closePositions = []
+    const observer = new MutationObserver(() => {
+      const close = document.querySelector('dialog[open] .dialog-heading button')
+      if (!close) return
+      window.closePositions.push(close.getBoundingClientRect().top)
+      if (document.querySelector('dialog .membership summary')) observer.disconnect()
+    })
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true })
+  })
   await click(edit)
   assert.equal(await (await visible(input)).getAttribute('value'), description)
+  await visible('dialog .membership summary')
+  const positions = await driver.executeScript('return window.closePositions')
+  assert.ok(positions.length && Math.max(...positions) - Math.min(...positions) <= 1,
+    'Загрузка списка сотрудников сдвинула кнопку закрытия на ' + (Math.max(...positions) - Math.min(...positions)) + ' px')
   await dismiss()
 }
 
@@ -98,7 +112,8 @@ async function graph() {
   await visible('.node.EVIDENCE')
   const before = await (await visible('.board-controls span')).getText()
   await click('[aria-label="Приблизить"]')
-  await driver.wait(async () => (await (await visible('.board-controls span')).getText()) !== before, timeout)
+  await driver.wait(async () => (await (await visible('.board-controls span')).getText()) !== before,
+    timeout, 'Приближение должно изменить масштаб графа')
   await click('[aria-label="Показать весь граф"]')
   await click('.node.EVIDENCE')
   await textIn('.node-detail h2', 'Отпечаток пальца')

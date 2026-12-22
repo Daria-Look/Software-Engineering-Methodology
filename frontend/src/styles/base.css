@@ -372,6 +372,7 @@ body:has(dialog[open]) #root > .network { display: none }
 .dialog-content > details:last-child:not([open]) { margin-block: -6px -9px }
 .dialog-content { padding: 22px var(--gap) 26px; min-height: 0; overflow-y: auto; overscroll-behavior: contain }
 .dialog-content > * { flex-shrink: 0 }
+.case-form .loading { min-height: 44px; padding-block: 0 }
 .dialog-content :focus { scroll-margin-block: 12px }
 @media (max-height: 480px) {
   dialog[open], dialog > form { display: block }
