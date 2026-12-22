@@ -74,6 +74,9 @@ services:
       context: ./ops/backup
       args:
         POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}
+    # The PostgreSQL image declares a data volume even when only its client tools run.
+    tmpfs:
+      - /var/lib/postgresql/data:size=1m,noexec,nosuid
     depends_on:
       db:
         condition: service_healthy
@@ -98,6 +101,8 @@ services:
       context: ./ops/backup
       args:
         POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}
+    tmpfs:
+      - /var/lib/postgresql/data:size=1m,noexec,nosuid
     depends_on:
       db:
         condition: service_healthy
