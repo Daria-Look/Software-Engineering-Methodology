@@ -9,6 +9,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 class AuthenticationTest extends ApiTest {
     @Test
+    void restrictsScriptsToTheApplicationAndRejectsFraming() throws Exception {
+        var response = mvc.perform(get("/api/auth/me")).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(response.getHeader("Content-Security-Policy"))
+                .contains("default-src 'self'", "script-src 'self';", "object-src 'none'", "frame-ancestors 'none'");
+        assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+    }
+
+    @Test
     void requiresLiveSessionAndAuditsLogout() throws Exception {
         call(get("/api/auth/me").header("X-User-Id", "1000"), null, null, 401);
         call(post("/api/auth/login"), null, Map.of("login", "admin", "password", "incorrect"), 401);
