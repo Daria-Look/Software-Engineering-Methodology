@@ -53,6 +53,7 @@ after(() => {
 const title = 'Исчезновение описи'
 const name = i => 'Страница ' + i
 const content = i => 'Протокол приёма за март. Лист ' + i
+const assessment = 'Чернила соответствуют дате в журнале'
 
 async function inspect(count) {
   await textIn('.records tbody', name(1))
@@ -93,7 +94,9 @@ async function addFindings(people, path) {
   })
   const request = path + '/labs/' + lab.id
   const accepted = await api(request + '/accept', analyst, { version: lab.version }, 'PUT')
-  await api(request + '/result', analyst, result({ version: accepted.version, conclusion: 'За один день' }, 'Записи свежие'))
+  const completed = await api(request + '/result', analyst,
+    result({ version: accepted.version, conclusion: 'За один день' }, 'Записи свежие'))
+  await api(request + '/assessment', detective, { version: completed.version, text: assessment }, 'PUT')
   const options = { format: 'HTML', template: 'SECTIONS' }
   const { fingerprint } = await api(path + '/reports/preview', detective, options)
   const report = await api(path + '/reports', detective, { options, fingerprint, confirmPending: false })
@@ -103,6 +106,7 @@ async function addFindings(people, path) {
 
 function checkFiles(project, count) {
   const query = sql => compose(project, 'exec', '-T', 'db', 'psql', '-XAt', '-U', 'casebook', '-c', sql)
+  assert.equal(query('select assessment from lab_requests'), assessment)
   const totals = query('select count(evidence_id), count(task_id), count(lab_result_id), count(report_id) from attachments')
   assert.equal(totals, count + '|1|1|1')
   const hashes = query('select sha256, storage_path from attachments order by id').split(/\r?\n/)
@@ -155,12 +159,19 @@ test('отказ БД, аварийное завершение приложен�
   t.diagnostic('Spring Boot и семь файлов — ' + Math.ceil((performance.now() - restart) / 1000) + ' с')
 
   const damaged = '20000101T000000Z'
+  const invalidDump = '20000101T000001Z'
   compose(source, 'exec', '-T', '-u', 'dims', '-w', '/var/backups/dims', 'backup', 'sh', '-ec',
-    'cp -R "$1" "$2" && echo altered >> "$2/db.dump"', 'sh', snapshot, damaged)
+    `cp -R "$1" "$2"
+     echo altered >> "$2/db.dump"
+     cp -R "$1" "$3"
+     cd "$3"
+     echo invalid > db.dump
+     sha256sum db.dump files.list files.sha256 files.tar.gz > SHA256SUMS`, 'sh', snapshot, damaged, invalidDump)
   const start = performance.now()
   compose(copy, ...up, 'db')
   const restore = name => compose(copy, 'run', '--rm', '--no-deps', 'restore', name)
   assert.throws(() => restore(damaged), error => /FAILED|did NOT match/.test(error.stdout + error.stderr))
+  assert.throws(() => restore(invalidDump), error => error.stderr.includes('pg_restore: error'))
   restore(snapshot)
   assert.throws(() => restore(snapshot), /empty database/)
   compose(copy, ...up, 'app')
@@ -173,7 +184,7 @@ test('отказ БД, аварийное завершение приложен�
   await click('.saved-report')
   await textIn('.checksum code', sha)
   await click('.report-controls button.primary')
-  await downloaded('.html', sha)
+  assert.ok((await downloaded('.html', sha)).toString().includes(assessment))
   const elapsed = Math.ceil((performance.now() - start) / 1000)
   t.diagnostic('Восстановление с проверкой файлов — ' + elapsed + ' с')
   assert.ok(elapsed <= 4 * 3600)
