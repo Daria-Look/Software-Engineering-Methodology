@@ -95,6 +95,11 @@ abstract class ApiTest {
 
     record Staff(long id, String token, String login) {}
 
+    Map<String, Object> labInput(long evidenceId) {
+        return new java.util.HashMap<>(Map.of("evidenceId", evidenceId, "analysisType", "Состав металла",
+                "questions", "Из чего сделан ключ?", "deadline", java.time.Instant.now().plusSeconds(86400).toString()));
+    }
+
     Map<String, Object> taskInput(long assignee) {
         return new java.util.HashMap<>(Map.of("title", "Опросить носильщика", "description", "Сверить показания",
                 "assigneeId", assignee, "priority", "HIGH",
