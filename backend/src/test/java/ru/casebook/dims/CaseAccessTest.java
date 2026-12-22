@@ -1,0 +1,60 @@
+package ru.casebook.dims;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+class CaseAccessTest extends ApiTest {
+    @Test
+    void enforcesGrantsOnSearchAndDirectLinksAndRetainsBlockedAccounts() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var assistant = employee(admin, "ASSISTANT");
+        var id = investigation(detective);
+        var path = "/api/cases/" + id;
+        var user = "/api/admin/users/" + assistant.id();
+        call(get("/api/admin/audit"), detective.token(), null, 403);
+        call(get("/api/admin/users"), assistant.token(), null, 403);
+        call(get(path), assistant.token(), null, 404);
+        assertThat(read("/api/cases", assistant.token()).at("/cases/total").asLong()).isZero();
+        var grant = change(user + "/access", admin, Map.of("role", "ASSISTANT", "caseIds", List.of(id), "version", 0));
+        assertThat(grant.at("/user/version").asLong()).isOne();
+        assertThat(read("/api/cases?q=багажа&priority=HIGH&status=NEW", assistant.token())
+                .at("/cases/items/0/id").asLong()).isEqualTo(id);
+        assertThat(read(path, assistant.token()).at("/summary/status").asText()).isEqualTo("NEW");
+        assertThat(read("/api/notifications", assistant.token()).path("unread").asLong()).isOne();
+        call(put("/api/notifications/read"), assistant.token(), null, 204);
+        assertThat(read("/api/notifications", assistant.token()).path("unread").asLong()).isZero();
+        var revoke = Map.of("role", "ASSISTANT", "caseIds", List.of(), "version", 1);
+        change(user + "/access", admin, revoke);
+        call(get(path), assistant.token(), null, 404);
+        call(put(user + "/access"), admin, revoke, 409);
+        call(delete(user + "?version=2"), admin, null, 204);
+        call(get("/api/auth/me"), assistant.token(), null, 401);
+        call(post("/api/auth/login"), null, Map.of("login", assistant.login(), "password", PASSWORD), 401);
+        assertThat(read(user, admin).at("/user/status").asText()).isEqualTo("BLOCKED");
+        assertThat(read("/api/admin/users?status=BLOCKED&q=" + assistant.login(), admin).path("total").asLong()).isOne();
+    }
+
+    @Test
+    void enforcesTransitionsAndOptimisticVersion() throws Exception {
+        var admin = login("admin");
+        var inspector = employee(admin, "INSPECTOR");
+        var agent = employee(admin, "AGENT");
+        var id = investigation(inspector, agent);
+        var path = "/api/cases/" + id;
+        call(get(path), agent.token(), null, 403);
+        var close = Map.of("status", "CLOSED", "version", 0);
+        var closed = change(path + "/status", inspector.token(), close);
+        assertThat(closed.get("closedBy").asLong()).isEqualTo(inspector.id());
+        assertThat(closed.get("closedAt").isNull()).isFalse();
+        call(put(path + "/status"), inspector.token(), close, 409);
+        var reopened = change(path + "/status", inspector.token(), Map.of("status", "IN_PROGRESS", "version", 1));
+        assertThat(reopened.get("closedAt").isNull()).isTrue();
+        assertThat(reopened.at("/summary/status").asText()).isEqualTo("IN_PROGRESS");
+    }
+}

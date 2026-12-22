@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -90,5 +91,21 @@ abstract class ApiTest {
 
     JsonNode change(String path, String token, Object body) throws Exception {
         return call(put(path), token, body, 200);
+    }
+
+    record Staff(long id, String token, String login) {}
+
+    Staff employee(String admin, String role) throws Exception {
+        var login = "user-" + UUID.randomUUID();
+        var response = create("/api/admin/users", admin, Map.of(
+                "login", login, "fullName", "Сотрудник " + login, "password", PASSWORD,
+                "role", role, "caseIds", List.of()));
+        return new Staff(response.at("/user/id").asLong(), login(login), login);
+    }
+
+    long investigation(Staff owner, Staff... participants) throws Exception {
+        return create("/api/cases", owner.token(), Map.of("title", "Кража на вокзале", "description", "Пропал багаж",
+                "openedAt", "2024-02-01", "priority", "HIGH", "responsibleUserId", owner.id(),
+                "memberIds", java.util.Arrays.stream(participants).map(Staff::id).toList())).at("/summary/id").asLong();
     }
 }

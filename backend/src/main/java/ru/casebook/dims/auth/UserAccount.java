@@ -21,6 +21,7 @@ public class UserAccount extends Versioned {
     @Enumerated(EnumType.STRING)
     private Status status = Status.ACTIVE;
     private Instant createdAt;
+    private Instant accessChangedAt;
 
     protected UserAccount() {}
 
@@ -48,8 +49,9 @@ public class UserAccount extends Versioned {
         this.jobTitle = jobTitle;
     }
 
-    void assign(AccountRole role) {
+    void assign(AccountRole role, Instant now) {
         accountRole = role;
+        accessChangedAt = now;
     }
 
     void block() {
