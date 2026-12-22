@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { clipLine, fit, layout, nodeHeight, nodeWidth, wire, zoom } from './layout'
+import { clipLine, fit, initialView, layout, nodeHeight, nodeWidth, wire, zoom } from './layout'
 
 describe('Граф дела', () => {
-  it('карточки не перекрываются при любом допустимом количестве узлов', () => {
+  it.each([false, true])('карточки не перекрываются при 1–200 узлах, узкий экран — %s', portrait => {
     for (let count = 1; count <= 200; count++) {
-      const points = layout(count)
+      const points = layout(count, portrait)
       expect(points.length).toBe(count)
       const collision = points.some((a, i) => points.some((b, j) =>
         i < j && Math.abs(a.x - b.x) < nodeWidth && Math.abs(a.y - b.y) < nodeHeight))
@@ -48,15 +48,16 @@ describe('Граф дела', () => {
     }
   })
 
-  it('раскладывает объекты в узкой области без пересечений', () => {
-    for (let count = 1; count <= 15; count++) {
-      const points = layout(count, true)
-      expect(points.length).toBe(count)
-      for (const [i, a] of points.entries()) {
-        for (const b of points.slice(i + 1)) {
-          expect(Math.abs(a.x - b.x) >= nodeWidth || Math.abs(a.y - b.y) >= nodeHeight).toBe(true)
-        }
-      }
+  it.each([320, 1000])('при ширине поля %d px открывает большой граф в читаемом масштабе', width => {
+    const points = layout(200, width < 610)
+    const view = initialView(points, width, 360)
+    expect(view.scale * nodeHeight).toBeGreaterThanOrEqual(44)
+    expect(view.x).toBe(0)
+    expect(view.y).toBe(0)
+    const all = fit(points, width, 360)
+    for (const p of points) {
+      expect(Math.abs(all.x + p.x * all.scale) + nodeWidth * all.scale / 2).toBeLessThan(width / 2)
+      expect(Math.abs(all.y + p.y * all.scale) + nodeHeight * all.scale / 2).toBeLessThan(180)
     }
   })
 

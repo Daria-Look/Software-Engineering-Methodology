@@ -19,20 +19,22 @@ export function matches(edge: Edge, ref: NodeRef) {
   return key(edge.source) === key(ref) || key(edge.target) === key(ref)
 }
 
-function columnPair(count: number, direction: number): Point[] {
+function rows(count: number, columns: number, direction: number): Point[] {
   return Array.from({ length: count }, (_, index) => {
-    const single = count % 2 !== 0 && index === count - 1
-    const x = single ? 0 : (index % 2 ? 116 : -116)
-    return { x, y: direction * (1 + Math.floor(index / 2)) * 102 }
+    const column = index % columns
+    const single = index === count - 1 && count % columns === 1
+    const x = single ? 0 : (column % 2 ? 1 : -1) * (116 + 232 * Math.floor(column / 2))
+    return { x, y: direction * (1 + Math.floor(index / columns)) * 102 }
   })
 }
 
 export function layout(count: number, portrait = false): Point[] {
   if (!count) return []
   const points: Point[] = [{ x: 0, y: 0 }]
-  if (portrait && count <= 15) {
+  if (portrait) {
     const above = Math.floor(count / 2)
-    return [...points, ...columnPair(above, -1), ...columnPair(count - 1 - above, 1)]
+    const columns = 2 * Math.max(1, Math.round(Math.sqrt(count / 12)))
+    return [...points, ...rows(above, columns, -1), ...rows(count - 1 - above, columns, 1)]
   }
 
   if (count <= 11) {
@@ -81,6 +83,12 @@ export function fit(points: Point[], width: number, height: number): Camera {
   const scale = Math.max(.06, Math.min(1, (width - margin) / (right - left + nodeWidth),
     (height - margin) / (bottom - top + nodeHeight)))
   return { scale, x: -scale * (right + left) / 2, y: -scale * (bottom + top) / 2 }
+}
+
+export function initialView(points: Point[], width: number, height: number): Camera {
+  const all = fit(points, width, height)
+  const readable = width < 610 ? Math.max(.63, Math.min(.85, (width - 38) / (nodeWidth + 232))) : .85
+  return all.scale >= readable ? all : { scale: readable, x: 0, y: 0 }
 }
 
 export function zoom(view: Camera, factor: number, at: Point = { x: 0, y: 0 }) {

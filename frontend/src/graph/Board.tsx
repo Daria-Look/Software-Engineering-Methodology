@@ -6,7 +6,7 @@ import type { Graph, GraphNode, NodeType } from '../model'
 import { IconButton } from '../ui/common'
 import { Icon } from '../ui/Icon'
 import type { IconName } from '../ui/Icon'
-import { clipLine, fit, key, layout, matches, nodeHeight, nodeWidth, wire, zoom } from './layout'
+import { clipLine, fit, initialView, key, layout, matches, nodeHeight, nodeWidth, wire, zoom } from './layout'
 import type { Camera, Point } from './layout'
 
 const icons: Record<NodeType, IconName> = {
@@ -17,8 +17,8 @@ const arrows: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
 }
 
-export function Board({ graph, active, select }: {
-  graph: Graph; active: GraphNode; select: (node: GraphNode) => void
+export function Board({ graph, active, membership, select }: {
+  graph: Graph; active: GraphNode; membership: boolean; select: (node: GraphNode) => void
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
@@ -42,15 +42,17 @@ export function Board({ graph, active, select }: {
     const places = layout(graph.nodes.length, clientWidth < 610)
     arranged.current = false
     setPoints(places)
-    setView(fit(places, clientWidth, clientHeight))
+    setView(initialView(places, clientWidth, clientHeight))
   }
 
   useLayoutEffect(() => {
     const element = stage.current!
     let previousWidth = 0
+    let previousHeight = 0
     const observer = new ResizeObserver(() => {
-      if (!element.clientWidth || element.clientWidth === previousWidth) return
+      if (!element.clientWidth || (element.clientWidth === previousWidth && element.clientHeight === previousHeight)) return
       previousWidth = element.clientWidth
+      previousHeight = element.clientHeight
       if (!arranged.current) arrange()
     })
     observer.observe(element)
@@ -146,7 +148,6 @@ export function Board({ graph, active, select }: {
     }
   }
 
-  const root = graph.nodes[0]
   return <div className="board">
     <div className="board-controls">
       <IconButton icon="minus" label="Отдалить" onClick={() => setView(zoom(view, .8))} />
@@ -165,7 +166,8 @@ export function Board({ graph, active, select }: {
           <defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 0 10 5 0 10z" fill="var(--accent)" />
           </marker></defs>
-          {root.ref.type === 'CASE' && points.slice(1).map((p, i) => <line key={i} className="belonging" {...clipLine(points[0], p)} />)}
+          {membership && points.slice(1).map((p, i) =>
+            <line key={i} className="belonging" {...clipLine(points[0], p)} />)}
           {graph.relationships.map((edge, i) => <path d={paths[i]}
             key={edge.id} className={matches(edge, active.ref) ? 'highlight' : ''} markerEnd="url(#arrow)" />)}
         </svg>

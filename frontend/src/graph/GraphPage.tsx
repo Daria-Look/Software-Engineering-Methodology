@@ -58,12 +58,15 @@ function NodeMap({ graph, base, analysis, select, active, connect }: {
   const current = graph.nodes.find(n => active && key(n.ref) === key(active)) ?? graph.nodes[0]
   if (!current) return <Empty title="Объекты не найдены" />
   const edges = analysis.relationships.filter(edge => matches(edge, current.ref))
+  const membership = graph.nodes[0].ref.type === 'CASE' && graph.nodes.length <= 15
   return <>
     <div className="card diagram">
-      <Board key={graph.nodes.map(n => key(n.ref)).join(',')} graph={graph} active={current} select={n => select(n.ref)} />
+      <Board key={graph.nodes.map(n => key(n.ref)).join(',')} graph={graph} active={current}
+        membership={membership} select={n => select(n.ref)} />
       <div className="legend">
         <span>Показано {graph.nodes.length} из {graph.total} · {plural(graph.relationships.length, ['связь', 'связи', 'связей'])}</span>
-        <span className="dashed">Входит в дело</span><span className="solid">Связь</span>
+        {membership && <span className="dashed">Входит в дело</span>}
+        <span className="solid">Связь</span>
       </div>
     </div>
     <div className="card panel stack node-detail" aria-live="polite">
