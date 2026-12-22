@@ -82,10 +82,30 @@ public class RelationshipGraphService {
         var references = graphs.subjects(caseId).stream().map(GraphRepository.Label::ref).collect(Collectors.toSet());
         var existing = relationships.findByGraphIdOrderById(graph.id());
         var facts = checkedFacts(input, existing);
+        checkEdges(command, references, existing);
+        var hypothesis = input == null ? null : prepareTheory(actor, caseId, input);
+        var newIds = new ArrayList<Long>();
+        for (var edge : command.relationships()) {
+            var saved = relationships.save(new Relationship(graph.id(), edge, actor.id(), clock.instant()));
+            newIds.add(saved.id());
+            if (edge.factRole() != null) facts.put(saved.id(), edge.factRole());
+        }
+        if (hypothesis != null) {
+            hypothesis.revise(input, facts);
+            hypotheses.save(hypothesis);
+            audit.record(actor.id(), input.id() == null ? "HYPOTHESIS_CREATED" : "HYPOTHESIS_UPDATED",
+                    "HYPOTHESIS", hypothesis.id(), Map.of("caseId", caseId));
+        }
+        graph.advance(clock.instant());
+        audit.record(actor.id(), "GRAPH_UPDATED", "GRAPH", graph.id(), Map.of("caseId", caseId, "relationships", newIds));
+        graphs.flush();
+        return analysis(actor, caseId);
+    }
+
+    private void checkEdges(Command command, Set<Ref> references, List<Relationship> existing) {
         var identities = new HashSet<EdgeKey>();
         existing.stream().map(Relationship::view).forEach(e ->
                 identities.add(new EdgeKey(e.source(), e.target(), e.relationshipType())));
-        var newIds = new ArrayList<Long>();
         for (var edge : command.relationships()) {
             if (edge.source().equals(edge.target())) throw ApiException.invalid("Выберите два разных объекта");
             if (!references.contains(edge.source()) || !references.contains(edge.target())) {
@@ -94,18 +114,10 @@ public class RelationshipGraphService {
             if (!identities.add(new EdgeKey(edge.source(), edge.target(), edge.relationshipType()))) {
                 throw ApiException.conflict("Между этими объектами уже есть такая связь");
             }
-            if ((edge.factRole() != null) != (input != null)) {
+            if ((edge.factRole() != null) != (command.hypothesis() != null)) {
                 throw ApiException.invalid("Для связи с гипотезой укажите, подтверждает она её или опровергает");
             }
-            var saved = relationships.save(new Relationship(graph.id(), edge, actor.id(), clock.instant()));
-            newIds.add(saved.id());
-            if (edge.factRole() != null) facts.put(saved.id(), edge.factRole());
         }
-        if (input != null) saveTheory(actor, caseId, input, facts);
-        graph.advance(clock.instant());
-        audit.record(actor.id(), "GRAPH_UPDATED", "GRAPH", graph.id(), Map.of("caseId", caseId, "relationships", newIds));
-        graphs.flush();
-        return analysis(actor, caseId);
     }
 
     private record EdgeKey(Ref source, Ref target, String type) {
@@ -127,22 +139,17 @@ public class RelationshipGraphService {
         return facts;
     }
 
-    private void saveTheory(Actor actor, long caseId, HypothesisInput input, Map<Long, FactRole> facts) {
-        Hypothesis hypothesis;
+    private Hypothesis prepareTheory(Actor actor, long caseId, HypothesisInput input) {
         if (input.id() == null) {
             if (input.status() != null && input.status() != State.DRAFT) {
                 throw ApiException.invalid("Новая гипотеза сохраняется как черновик");
             }
-            hypothesis = new Hypothesis(caseId, actor.id(), clock.instant());
-        } else {
-            hypothesis = hypotheses.findByCaseIdAndId(caseId, input.id())
-                    .orElseThrow(() -> ApiException.missing("Гипотеза не найдена"));
-            hypothesis.checkVersion(input.version());
+            return new Hypothesis(caseId, actor.id(), clock.instant());
         }
-        hypothesis.revise(input, facts);
-        hypotheses.save(hypothesis);
-        audit.record(actor.id(), input.id() == null ? "HYPOTHESIS_CREATED" : "HYPOTHESIS_UPDATED",
-                "HYPOTHESIS", hypothesis.id(), Map.of("caseId", caseId));
+        var hypothesis = hypotheses.findByCaseIdAndId(caseId, input.id())
+                .orElseThrow(() -> ApiException.missing("Гипотеза не найдена"));
+        hypothesis.checkVersion(input.version());
+        return hypothesis;
     }
 
     private List<Theory> theories(long caseId) {
