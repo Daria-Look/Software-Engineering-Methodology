@@ -73,8 +73,24 @@ test('две версии графа, закрытие с поручением �
   await textIn('.bell', '1')
   await click('.bell')
   await textIn('.notification.unread', task.title)
+  await driver.executeScript(() => {
+    const request = window.fetch
+    const pending = new Promise(resolve => { window.finishRead = resolve })
+    window.fetch = async (url, options) => {
+      if (String(url).startsWith('/api/notifications/read?')) {
+        window.fetch = request
+        await pending
+      }
+      return request(url, options)
+    }
+  })
   await click('.notification.unread')
-  await textIn('dialog', task.title)
+  assert.equal(await (await visible('.dialog-heading button')).isEnabled(), false)
+  await driver.executeScript(() => window.finishRead())
+  await textIn('dialog .dialog-heading', task.title)
+  await textIn('dialog .work-title .number', task.number)
+  await textIn('dialog .work-details .prose', task.description)
+  assert.equal((await all('dialog[open]')).length, 1)
   await dismiss()
   await logout()
 
