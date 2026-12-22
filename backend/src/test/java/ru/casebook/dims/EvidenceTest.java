@@ -1,6 +1,7 @@
 package ru.casebook.dims;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.nio.file.Files;
@@ -56,11 +57,21 @@ class EvidenceTest extends ApiTest {
         var item = call(multipart(path).file(meta).file(valid), detective.token(), null, 201);
         var url = path + "/" + item.get("id") + "/files/" + item.at("/files/0/id");
         call(get(url), outsider.token(), null, 404);
-        var response = mvc.perform(get(url).header("Authorization", "Bearer " + detective.token())).andReturn().getResponse();
-        assertThat(response.getContentAsByteArray()).isEqualTo(valid.getBytes());
+        assertThat(download(url, detective.token())).isEqualTo(valid.getBytes());
         assertThat(item.at("/files/0/sha256").asText()).hasSize(64);
         call(multipart(path).file(meta).file(invalid), detective.token(), null, 400);
         assertThat(fileCount()).isEqualTo(before + 1);
+        var update = evidenceData();
+        update.put("version", item.get("version"));
+        update.put("description", "Вторая опись");
+        var part = new MockMultipartFile("request", "", "application/json", json.writeValueAsBytes(update));
+        var detail = path + "/" + item.get("id");
+        var replace = multipart(HttpMethod.PUT, detail).file(part).file(valid);
+        call(replace, detective.token(), null, 200);
+        var saved = read(detail, detective.token());
+        assertThat(saved.get("description").asText()).isEqualTo("Вторая опись");
+        assertThat(saved.get("files").size()).isEqualTo(2);
+        assertThat(download(url, detective.token())).isEqualTo(valid.getBytes());
     }
 
     private long fileCount() throws Exception {

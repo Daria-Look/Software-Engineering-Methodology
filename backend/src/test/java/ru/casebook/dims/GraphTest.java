@@ -28,6 +28,10 @@ class GraphTest extends ApiTest {
                 "description", "Свидетель узнал ключ", "facts", List.of(), "confidenceLevel", 0.85));
         var command = Map.of("expectedVersion", 2, "relationships", List.of(edge), "hypothesis", hypothesis);
         call(post(graph), assistant.token(), command, 403);
+        call(post(graph), detective.token(), Map.of("expectedVersion", 2, "relationships", List.of(edge)), 400);
+        hypothesis.put("status", "CONFIRMED");
+        call(post(graph), detective.token(), command, 400);
+        hypothesis.remove("status");
         var saved = call(post(graph), detective.token(), command, 200);
         assertThat(saved.get("version").asLong()).isEqualTo(3);
         assertThat(saved.at("/subjects/1/label").asText()).isEqualTo("Генри");
@@ -42,6 +46,10 @@ class GraphTest extends ApiTest {
         hypothesis.put("id", saved.at("/hypotheses/0/id"));
         hypothesis.put("version", 0);
         hypothesis.put("status", "ACTIVE");
+        var fact = Map.of("relationshipId", saved.at("/relationships/0/id"), "role", "SUPPORTS");
+        hypothesis.put("facts", List.of(fact, fact));
+        call(post(graph), detective.token(), Map.of("expectedVersion", 3, "relationships", List.of(),
+                "hypothesis", hypothesis), 400);
         hypothesis.put("facts", List.of(Map.of("relationshipId", saved.at("/relationships/0/id"), "role", "REFUTES")));
         var updated = call(post(graph), detective.token(), Map.of("expectedVersion", 3, "relationships", List.of(),
                 "hypothesis", hypothesis), 200);

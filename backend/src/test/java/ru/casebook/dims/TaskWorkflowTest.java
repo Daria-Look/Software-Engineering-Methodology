@@ -2,6 +2,7 @@ package ru.casebook.dims;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockMultipartFile;
 import ru.casebook.dims.task.TaskService;
 
 import java.time.Instant;
@@ -38,7 +39,13 @@ class TaskWorkflowTest extends ApiTest {
         var command = tasks + "/" + task.get("id") + "/commands";
         call(post(command), detective.token(), Map.of("action", "START", "version", 0), 403);
         call(post(command), agent.token(), Map.of("action", "START", "version", 0), 200);
-        call(post(command), agent.token(), Map.of("action", "SUBMIT", "text", "Показания получены", "version", 1), 200);
+        var submission = Map.of("action", "SUBMIT", "text", "Показания получены", "version", 1);
+        var meta = new MockMultipartFile("request", "", "application/json", json.writeValueAsBytes(submission));
+        var note = new MockMultipartFile("files", "note.txt", "text/plain", "Platform 2".getBytes());
+        var submitted = call(multipart(command).file(meta).file(note), agent.token(), null, 200);
+        var url = tasks + "/" + task.get("id") + "/files/" + submitted.at("/files/0/id");
+        assertThat(download(url, detective.token())).isEqualTo(note.getBytes());
+        assertThat(download(url, agent.token())).isEqualTo(note.getBytes());
         call(post(command), agent.token(), Map.of("action", "REVIEW", "version", 2), 403);
         call(post(command), detective.token(), Map.of("action", "REVIEW", "version", 2), 200);
         call(post(command), detective.token(), Map.of("action", "REWORK", "text", "Уточните время", "version", 3), 200);
@@ -62,6 +69,10 @@ class TaskWorkflowTest extends ApiTest {
         assertThat(graph.at("/nodes/0/detail").asText()).isEqualTo("В 19 часов");
         assertThat(read(path, detective.token()).path("openTasks").asLong()).isZero();
         call(post(command), detective.token(), Map.of("action", "CANCEL", "version", 8), 409);
+        var preview = call(post(path + "/reports/preview"), detective.token(),
+                Map.of("template", "SECTIONS", "format", "TXT"), 200);
+        assertThat(preview.get("sections").toString())
+                .contains("Результаты поручений", "В 19 часов").doesNotContain("Показания получены");
     }
 
     @Test
@@ -94,5 +105,8 @@ class TaskWorkflowTest extends ApiTest {
         call(post(failCommand), first.token(), Map.of("action", "FAIL", "version", 0, "text", "Свидетель уехал"), 200);
         var cancelled = create(path, detective.token(), taskInput(first.id())).get("id");
         call(post(path + "/" + cancelled + "/commands"), detective.token(), Map.of("action", "CANCEL", "version", 0), 200);
+        var preview = call(post("/api/cases/" + id + "/reports/preview"), detective.token(),
+                Map.of("template", "CHRONOLOGY", "format", "HTML"), 200);
+        assertThat(preview.get("sections").toString()).contains("Поздний ответ", "Не выполнено. Свидетель уехал");
     }
 }

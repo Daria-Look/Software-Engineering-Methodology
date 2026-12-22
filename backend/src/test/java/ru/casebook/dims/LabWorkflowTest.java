@@ -1,8 +1,11 @@
 package ru.casebook.dims;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
+import ru.casebook.dims.task.TaskService;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -11,6 +14,39 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 class LabWorkflowTest extends ApiTest {
+    @Test
+    void notifiesTheLabQueueOnceAndAcceptsALateTextConclusion(@Autowired TaskService tasks) throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var first = employee(admin, "LAB_ANALYST");
+        var second = employee(admin, "LAB_ANALYST");
+        var base = "/api/cases/" + investigation(detective, first, second);
+        change(base + "/status", detective.token(), Map.of("status", "IN_PROGRESS", "version", 0));
+        var evidence = create(base + "/evidence", detective.token(), evidenceData());
+        var request = create(base + "/labs", detective.token(), labInput(evidence.path("id").asLong()));
+        var path = base + "/labs/" + request.get("id");
+        db.update("update tasks set deadline = current_timestamp - interval '1 minute' where id = ?",
+                request.get("taskId").asLong());
+        tasks.checkDeadlines();
+        tasks.checkDeadlines();
+        for (var user : new Staff[]{detective, first, second}) {
+            var events = read("/api/notifications", user.token()).at("/notifications/items");
+            assertThat(events.toString()).containsOnlyOnce("TASK_OVERDUE");
+        }
+        var started = change(path + "/accept", second.token(), Map.of("version", 0));
+        assertThat(started.path("taskStatus").asText()).isEqualTo("OVERDUE");
+        var response = create(path + "/result", second.token(),
+                Map.of("version", started.get("version"), "conclusion", "Латунь со следами никеля"));
+        assertThat(response.path("taskStatus").asText()).isEqualTo("COMPLETED");
+        assertThat(response.at("/result/files")).isEmpty();
+        var preview = call(post(base + "/reports/preview"), detective.token(),
+                Map.of("format", "TXT", "template", "SECTIONS"), 200);
+        assertThat(preview.get("sections").toString())
+                .contains("в работе", "Латунь со следами никеля", "51.5", "-0.14")
+                .doesNotContain("Данные ожидаются");
+        assertThat(preview.get("openLabs")).isEmpty();
+    }
+
     @Test
     void createsOneTaskPerEvidenceAndRestrictsConclusionToTheAssignee() throws Exception {
         var admin = login("admin");
@@ -25,6 +61,9 @@ class LabWorkflowTest extends ApiTest {
         var evidence = create(path + "/evidence", assistant.token(), evidenceData());
         var input = labInput(evidence.path("id").asLong());
         input.put("analystId", analyst.id());
+        var past = new HashMap<>(input);
+        past.put("deadline", "2020-01-01T10:00:00Z");
+        call(post(path + "/labs"), detective.token(), past, 400);
         var request = create(path + "/labs", assistant.token(), input);
         var target = path + "/labs/" + request.get("id");
         var duplicate = call(post(path + "/labs"), detective.token(), input, 409);
@@ -49,6 +88,10 @@ class LabWorkflowTest extends ApiTest {
         assertThat(result.at("/result/conclusion").asText()).isEqualTo(text);
         assertThat(result.at("/result/resultText").asText()).hasSize(15000);
         assertThat(result.at("/result/files").size()).isOne();
+        var url = target + "/files/" + result.at("/result/files/0/id");
+        assertThat(download(url, detective.token())).isEqualTo(file.getBytes());
+        call(get(url), other.token(), null, 404);
+        call(get(url + "?evidence=true"), analyst.token(), null, 404);
         var graph = read(path + "/graph?type=LAB", detective.token());
         assertThat(graph.at("/nodes/0/ref/id")).isEqualTo(request.get("id"));
         assertThat(graph.at("/nodes/0/detail").asText()).isEqualTo(text);

@@ -3,6 +3,7 @@ package ru.casebook.dims.files;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -14,6 +15,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HexFormat;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -35,6 +37,34 @@ class FileStorageServiceTest {
     @AfterEach
     void finish() {
         TransactionSynchronizationManager.clear();
+    }
+
+    @Test
+    void requiresAnActiveTransactionForWrites() {
+        TransactionSynchronizationManager.setActualTransactionActive(false);
+        assertThatIllegalStateException().isThrownBy(() -> storage.report(new byte[]{1}));
+        assertThat(directory).isEmptyDirectory();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "photo.jpeg, ffd8ff, image/jpeg",
+            "photo.JPG, ffd8ff, image/jpeg",
+            "photo.png, 89504e470d0a1a0a0000000d49484452, image/png",
+            "photo.webp, 524946460000000057454250, image/webp",
+            "note.pdf, 255044462d312e37, application/pdf"
+    })
+    void selectsMediaTypeFromFileSignature(String name, String signature, String type) {
+        var file = new MockMultipartFile("files", name, "application/octet-stream", HexFormat.of().parseHex(signature));
+        assertThat(storage.upload(file).type()).isEqualTo(type);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"note.txt, fffe0001", "note.docx, 504b0304", "photo.webp, 52494646"})
+    void rejectsUnreadableDocumentsAndIncompleteSignatures(String name, String input) {
+        var file = new MockMultipartFile("files", name, null, HexFormat.of().parseHex(input));
+        assertThatThrownBy(() -> storage.upload(file)).isInstanceOf(ApiException.class)
+                .hasMessageContaining("Проверьте содержимое");
     }
 
     @Test
