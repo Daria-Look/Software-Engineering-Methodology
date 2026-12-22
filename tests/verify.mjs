@@ -3,16 +3,13 @@ import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { requireLocalDocker } from './local-docker.mjs'
 
 const version = process.argv[2] ?? '16'
 assert.ok(['14', '16'].includes(version), 'Укажите версию PostgreSQL 14 или 16')
 const project = 'casebook-verify-' + randomUUID().slice(-12)
 const root = fileURLToPath(new URL('.', import.meta.url))
-const endpoint = execFileSync('docker',
-  ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' }).trim()
-for (const host of [endpoint, process.env.DOCKER_HOST].filter(Boolean)) {
-  assert.match(host, /^(npipe|unix):/, 'Проверка разрешена только на локальном Docker')
-}
+requireLocalDocker()
 
 const env = { ...process.env, POSTGRES_MAJOR: version, DIMS_TEST_ADMIN_PASSWORD: randomUUID(),
   DIMS_TEST_PASSWORD: randomUUID() }

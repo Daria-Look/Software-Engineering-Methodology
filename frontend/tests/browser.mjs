@@ -28,7 +28,7 @@ export function profileWith(recorder) {
 }
 
 function configure() {
-  const builder = new Builder().forBrowser(browser === 'edge' ? Browser.EDGE : browser)
+  const builder = new Builder().disableEnvironmentOverrides().forBrowser(browser === 'edge' ? Browser.EDGE : browser)
   const localCert = site.protocol === 'https:' && process.env.DIMS_LOCAL_TLS === 'true'
   if (browser === 'firefox') {
     const options = new firefox.Options().enableBidi().addArguments('-headless').setAcceptInsecureCerts(localCert)

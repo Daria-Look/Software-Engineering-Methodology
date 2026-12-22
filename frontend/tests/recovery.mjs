@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { requireLocalDocker } from '../../tests/local-docker.mjs'
 import { all, click, driver, login, site, visible } from './browser.mjs'
 import { api, createCase, dismiss, downloaded, fillEvidence, session, submit, team, textIn } from './scenario.mjs'
 
@@ -11,9 +12,7 @@ const source = 'casebook-drill-' + randomUUID().slice(0, 12)
 const copy = source + '-copy'
 const restored = new URL(site)
 restored.port = String(Number(site.port) + 1)
-const endpoint = process.env.DOCKER_HOST || execFileSync('docker',
-  ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' }).trim()
-assert.match(endpoint, /^(npipe|unix):/, 'Проверка разрешена только на локальном Docker')
+requireLocalDocker()
 assert.equal(site.protocol, 'https:')
 assert.equal(new URL(process.env.DIMS_API_URL).origin, site.origin)
 assert.ok(Number(site.port) > 1024 && restored.port !== site.port)

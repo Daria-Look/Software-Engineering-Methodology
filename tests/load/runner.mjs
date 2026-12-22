@@ -2,13 +2,12 @@ import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { requireLocalDocker } from '../local-docker.mjs'
 
 const template = await readFile(new URL('Investigation.jmx', import.meta.url), 'utf8')
 const fixture = await readFile(new URL('dataset.sql', import.meta.url), 'utf8')
 const { COMPOSE_PROJECT_NAME, JMETER_HOME, DIMS_HTTPS_PORT } = process.env
-const endpoint = process.env.DOCKER_HOST || execFileSync('docker',
-  ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' }).trim()
-if (!/^(npipe|unix):/.test(endpoint)) throw new Error('Для проверки нужен локальный Docker')
+requireLocalDocker()
 if (!JMETER_HOME || !COMPOSE_PROJECT_NAME || !/^\d{1,5}$/.test(DIMS_HTTPS_PORT)) {
   throw new Error('Задайте JMETER_HOME, COMPOSE_PROJECT_NAME и локальный порт DIMS_HTTPS_PORT')
 }
