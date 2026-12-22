@@ -1,11 +1,12 @@
 import { api } from '../api'
 import { useDraft } from '../drafts'
-import { localInput, localInstant } from '../format'
+import { dateTime, localInput, localInstant } from '../format'
 import { go, useAction, useLoad } from '../hooks'
 import type { CaseDetail, Evidence, Lab } from '../model'
 import { useSession } from '../session'
 import { Issue, Modal, Wait } from '../ui/common'
 import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
+import { Facts } from '../ui/records'
 
 export function LabCreator({ file, evidenceId, close, requests }: {
   file: CaseDetail; evidenceId?: string; close: () => void; requests: Lab[]
@@ -20,6 +21,7 @@ export function LabCreator({ file, evidenceId, close, requests }: {
   })
   const { data, update } = draft
   const action = useAction()
+  const selected = state.data?.find(item => item.id === Number(data.evidenceId))
   const existing = requests.find(r => r.evidenceId === Number(data.evidenceId) && !r.result)
   const conflict = action.issue?.code === 'ACTIVE_LAB' ? action.issue.details : null
   const active = existing?.id ?? Number(conflict?.requestId)
@@ -52,6 +54,14 @@ export function LabCreator({ file, evidenceId, close, requests }: {
           Улика уже на экспертизе.
           <a className="button" href={'#' + path + '/' + active}>Открыть запрос {existing?.number ?? String(conflict?.number)}</a>
         </div>}
+        {selected && <details>
+          <summary>Обстоятельства дела и описание улики</summary>
+          <div className="detail-block">
+            <p className="prose">{file.description}</p>
+            <Facts rows={[[ 'Место обнаружения', selected.location ], ['Когда', dateTime(selected.foundAt)]]} />
+            <p className="prose">{selected.description}</p>
+          </div>
+        </details>}
         <label>Вид исследования
           <input required maxLength={80} value={data.analysisType} onChange={event => update({ analysisType: event.target.value })} />
         </label>
