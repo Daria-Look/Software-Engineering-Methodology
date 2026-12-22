@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:${POSTGRES_MAJOR:?}-bookworm
+    environment:
+      POSTGRES_DB: casebook_test
+      POSTGRES_PASSWORD: ${DIMS_TEST_ADMIN_PASSWORD:?}
+    tmpfs:
+      - /var/lib/postgresql/data:size=1g
+    volumes:
+      - ./database:/checks/tests/database:ro
+      - ../backend/src/main/resources/db/migration:/checks/backend/src/main/resources/db/migration:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "casebook_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    networks: [database]
+
+  server:
+    image: maven:3.9-eclipse-temurin-17
+    working_dir: /build
+    environment:
+      DIMS_DATABASE_PASSWORD: ${DIMS_TEST_PASSWORD:?}
+      DIMS_TEST_DATABASE_URL: jdbc:postgresql://db:5432/casebook_test
+    volumes:
+      - ../backend/pom.xml:/build/pom.xml:ro
+      - ../backend/src:/build/src:ro
+    networks: [database, default]
+
+  client:
+    build:
+      context: ..
+      target: web
+    network_mode: none
+    command: ["npm", "test"]
+
+networks:
+  database:
+    internal: true
+  default: {}
