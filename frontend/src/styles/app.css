@@ -125,7 +125,7 @@ body:has(dialog[open]) #root > .toast { display: none }
   .crumb > span { gap: 5px; flex-shrink: 0 }
   .crumb > span:last-child { display: none }
   .crumb > span:nth-last-child(2) { flex-shrink: 1 }
-  .crumb a { display: block; min-width: 44px; line-height: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .crumb a { display: block; min-width: 44px; min-height: 44px; line-height: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .page { padding-block: 16px 48px }
 }
 @media (max-width: 540px) {
