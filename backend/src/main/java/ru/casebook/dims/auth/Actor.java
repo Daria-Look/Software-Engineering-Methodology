@@ -11,8 +11,4 @@ public record Actor(long id, Role role, UUID sessionId) {
         }
         throw ApiException.forbidden();
     }
-
-    public boolean managesCases() {
-        return role == Role.DETECTIVE || role == Role.INSPECTOR;
-    }
 }
