@@ -43,6 +43,7 @@ abstract class ApiTest {
         properties.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
         properties.add("spring.flyway.default-schema", () -> SCHEMA);
         properties.add("dims.admin-password", () -> PASSWORD);
+        properties.add("dims.substances-url", () -> "");
         properties.add("dims.storage-path", storage::toString);
         properties.add("dims.deadline-interval", () -> "1h");
     }

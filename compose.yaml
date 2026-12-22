@@ -31,6 +31,8 @@ services:
 
   app:
     build: .
+    environment:
+      DIMS_SUBSTANCES_URL: ${DIMS_SUBSTANCES_URL:-}
     depends_on:
       db:
         condition: service_healthy

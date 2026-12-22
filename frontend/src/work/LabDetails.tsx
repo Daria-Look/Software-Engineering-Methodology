@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, upload } from '../api'
 import { useDraft } from '../drafts'
 import { dateTime } from '../format'
-import { useAction } from '../hooks'
+import { useAction, useDebounced, useLoad } from '../hooks'
 import { labStates, taskStates } from '../model'
 import type { Lab } from '../model'
 import { useSession } from '../session'
@@ -12,6 +12,24 @@ import { Facts } from '../ui/records'
 
 function resource(item: Lab) {
   return '/cases/' + item.caseId + '/labs/' + item.id
+}
+
+function Substances() {
+  const [index, select] = useState(0)
+  const { data, error, loading, reload } = useLoad<{ name: string; description: string }[]>('/labs/substances')
+  const pending = useDebounced(loading, 400, false)
+  if (loading) return pending ? <small role="status">Загрузка справочника…</small> : null
+  if (error) return <Issue error={error} retry={reload} />
+  if (!data?.length) return null
+  return <details>
+    <summary>Справочник веществ</summary>
+    <label>Вещество
+      <select value={index} onChange={event => select(event.target.selectedIndex)}>
+        {data.map((item, i) => <option key={i} value={i}>{item.name}</option>)}
+      </select>
+    </label>
+    <p className="prose">{data[index].description}</p>
+  </details>
 }
 
 function Conclusion({ item, done, close }: { item: Lab; done: (result: Lab) => void; close: () => void }) {
@@ -36,6 +54,7 @@ function Conclusion({ item, done, close }: { item: Lab; done: (result: Lab) => v
       <FormBody busy={action.busy}>
         <div><strong>{item.analysisType} · {item.inventoryNumber}</strong><p className="prose">{item.questions}</p></div>
         <DraftNotice draft={draft} />
+        <Substances />
         <label>Ход исследования (необязательно)
           <textarea rows={4} maxLength={100000} value={data.resultText}
             onChange={event => update({ resultText: event.target.value })} />

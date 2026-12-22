@@ -39,7 +39,8 @@ function offline(status = 0) {
 }
 
 function failed(status: number, data: unknown, usedToken: string | null) {
-  if ([502, 503, 504].includes(status) || status === 500 && !data) return offline(status)
+  const body = data as { code?: string; message?: string; details?: Record<string, unknown> } | null
+  if ([500, 502, 503, 504].includes(status) && !body?.code) return offline(status)
   connected(true)
   if (status === 401 && usedToken && usedToken === bearer) {
     setToken(null)
@@ -53,7 +54,6 @@ function failed(status: number, data: unknown, usedToken: string | null) {
     409: 'Запись изменилась. Обновите данные.',
     413: 'Превышен допустимый размер файла',
   }
-  const body = data as { code?: string; message?: string; details?: Record<string, unknown> } | null
   const message = body?.code && body?.message || fallback[status] || 'Сервер не смог выполнить запрос. Повторите попытку позже.'
   return new ApiError(message, status, body?.code || 'HTTP', body?.details)
 }

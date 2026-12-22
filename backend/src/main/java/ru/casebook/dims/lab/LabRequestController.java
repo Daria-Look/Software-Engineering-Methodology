@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import ru.casebook.dims.auth.Actor;
+import ru.casebook.dims.auth.Role;
 import ru.casebook.dims.files.AttachmentService.FileInfo;
 import ru.casebook.dims.task.TaskItem;
 
@@ -19,9 +20,11 @@ import java.util.List;
 class LabRequestController {
     private static final String COLLECTION = "/cases/{caseId}/labs";
     private final LabRequestService service;
+    private final SubstanceCatalog catalog;
 
-    LabRequestController(LabRequestService service) {
+    LabRequestController(LabRequestService service, SubstanceCatalog catalog) {
         this.service = service;
+        this.catalog = catalog;
     }
 
     record Create(@Positive @NotNull Long evidenceId, @NotBlank @Size(max = 80) String analysisType,
@@ -37,6 +40,12 @@ class LabRequestController {
                 List<FileInfo> evidenceFiles, long taskId, TaskItem.Status taskStatus, Long analystId, String analystName,
                 long initiatedBy, String analysisType, String questions, Instant deadline, Instant createdAt,
                 LabRequest.Status status, long version, Result result) {}
+
+    @GetMapping("/labs/substances")
+    List<SubstanceCatalog.Entry> substances(@AuthenticationPrincipal Actor actor) {
+        actor.require(Role.LAB_ANALYST);
+        return catalog.entries();
+    }
 
     @GetMapping("/labs")
     List<Item> list(@AuthenticationPrincipal Actor actor, @RequestParam(required = false) Long caseId) {

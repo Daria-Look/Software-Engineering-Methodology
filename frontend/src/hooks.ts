@@ -24,8 +24,8 @@ export function useTitle(title: string) {
   }, [title])
 }
 
-export function useDebounced<T>(value: T, ms = 220) {
-  const [current, set] = useState(value)
+export function useDebounced<T>(value: T, ms = 220, initial: T = value) {
+  const [current, set] = useState(initial)
   useEffect(() => {
     const timer = setTimeout(() => set(value), ms)
     return () => clearTimeout(timer)

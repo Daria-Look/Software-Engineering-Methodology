@@ -51,6 +51,13 @@ it('сохраняет сообщение приложения об ошибке
   expect(network).toEqual([true])
 })
 
+it('отказ справочника не прерывает работу с заключением', async () => {
+  const problem = { code: 'CATALOG_UNAVAILABLE', message: 'Справочник веществ недоступен' }
+  fetch.mockResolvedValueOnce(Response.json(problem, { status: 502 }))
+  await expect(api('/labs/substances')).rejects.toMatchObject(problem)
+  expect(network).toEqual([true])
+})
+
 it('поздний отказ по старому токену не закрывает новый сеанс', async () => {
   setToken('previous')
   fetch.mockResolvedValueOnce(new Response(null, { status: 401 }))
