@@ -4,11 +4,28 @@
 
 Приложение для ведения расследований. В карточке дела собраны улики, материалы опросов, задачи, экспертизы, граф связей и итоговые отчёты. Администратор управляет учётными записями и доступом к делам.
 
-### Локальный запуск
+### Весь проект в Docker
 
-Понадобятся PostgreSQL 14+ с `psql`, JDK 17, Maven 3.9 и Node.js с npm. Для фронтенда подойдёт Node.js 24.22.1 или новее в ветке 24.x. Остальные совместимые версии перечислены в [package.json](frontend/package.json).
+Из корня репозитория запустите Docker Compose с Linux-контейнерами. В PowerShell команды выглядят так.
 
-Запускайте компоненты по порядку. Команды ниже рассчитаны на PowerShell 7.1+ в корне репозитория. Для сервера и клиента откройте отдельные терминалы. Пароли вводятся в приглашении терминала.
+```powershell
+docker compose run --rm setup
+docker compose up -d --build --wait --wait-timeout 240
+docker compose ps
+curl.exe --cacert .local/server.crt https://localhost:8443/actuator/health
+```
+
+Дождитесь `{"status":"UP"}` и откройте [Casebook Holmes](https://localhost:8443/). Для первого входа используйте `admin`. Пароль находится в файле `.local/admin.password`. Браузер может предупредить о локальном самоподписанном сертификате. Сверьте его с `.local/server.crt`. Для Linux порядок создания каталога отличается, см. [настройку Compose](ops/README.md).
+
+Spring Boot раздаёт собранный клиент и API на одном порту с TLS 1.3. PostgreSQL 16 доступен только внутри проекта. Сервис `backup` сохраняет базу и вложения при запуске и ежедневно в 02:15 UTC. Команда `docker compose down` остановит проект с сохранением данных. Для следующего запуска достаточно `docker compose up -d --wait --wait-timeout 240`.
+
+[Настройка портов, PostgreSQL 14, примеры дел и восстановление копии](ops/README.md) · [Проверки в контейнерах и по отдельности](tests/README.md) · [Требования и сценарии](docs/requirements.md) · [Результаты по пунктам Test Plan](docs/test-results.md)
+
+### Раздельный запуск для разработки
+
+Понадобятся PostgreSQL 14+ с `psql`, JDK 17, Maven 3.9 и Node.js 22 LTS с npm 10. Для клиента проверены Node.js 22.24.0 и npm 10.9.9. Совместимые версии Node.js перечислены в [package.json](frontend/package.json).
+
+Запускайте компоненты по порядку. Команды ниже рассчитаны на PowerShell 7.1+ в корне репозитория. Для сервера и клиента откройте отдельные терминалы. Пароли вводятся в приглашении терминала. В этом режиме HTTP ограничен локальной машиной. Для проверки HTTPS используйте вариант с Compose.
 
 | Компонент | Адрес по умолчанию | Как проверить |
 |---|---|---|
@@ -141,7 +158,9 @@ npm run test:browser
 Remove-Item Env:DIMS_ADMIN_PASSWORD, Env:DIMS_SAMPLE_PASSWORD
 ```
 
-Для Firefox замените `chrome` на `firefox`. Если Vite выбрал другой порт, укажите его в `DIMS_SITE_URL`, например `http://127.0.0.1:5174/`. Тесты не создают дел и не меняют материалы расследования. Входы и выходы записываются в журнал.
+Значения `DIMS_BROWSER` для Firefox и Edge — `firefox` и `edge`. Если Vite выбрал другой порт, укажите его в `DIMS_SITE_URL`, например `http://127.0.0.1:5174/`. Команда `test:browser` не создаёт дел и не меняет материалы расследования. Входы и выходы записываются в журнал.
+
+Для [остальных сценариев](tests/README.md) нужна отдельная тестовая база. Они создают пользователей, дела и файлы. Проверка восстановления использует два временных проекта Compose.
 
 [Версии и лицензии основных зависимостей](THIRD_PARTY_LICENSES.md)
 
@@ -151,7 +170,7 @@ Remove-Item Env:DIMS_ADMIN_PASSWORD, Env:DIMS_SAMPLE_PASSWORD
 
 |Раздел|Материалы|
 |-|-|
-|4. Use Case View|[Варианты использования](Diagrams/UseCaseView/index.html), [классы](Diagrams/ClassDiagram/index.html), [активность](Diagrams/ActivityDiagram/index.html), [состояния](Diagrams/StateMachineDiagram/index.html), [последовательность](Diagrams/SequenceDiagram/index.html), [кооперация](Diagrams/CooperativeDiagram/index.html), [PNG](Images/UseCaseView), [нативный проект EA](Models/Casebook-Holmes-UseCase-View.eapx)|
+|4. Use Case View|[Варианты использования](Diagrams/UseCaseView/UseCaseDiagram/index.html), [классы](Diagrams/UseCaseView/ClassDiagram/index.html), [активность](Diagrams/UseCaseView/ActivityDiagram/index.html), [состояния](Diagrams/UseCaseView/StateMachineDiagram/index.html), [последовательность](Diagrams/UseCaseView/SequenceDiagram/index.html), [кооперация](Diagrams/UseCaseView/CooperativeDiagram/index.html), [PNG](Images/UseCaseView), [нативный проект EA](Models/Casebook-Holmes-UseCase-View.eapx)|
 |5. Logical View|[Общий HTML-отчёт](Diagrams/LogicalView/index.html), [состав раздела и отдельные отчёты](Diagrams/LogicalView/README.md), [PNG](Images/LogicalView), [нативный проект EA](Models/Casebook-Holmes-Logical-View.eapx)|
 
 HTML-отчёты используют JavaScript для дерева модели.
