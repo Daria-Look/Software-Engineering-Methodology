@@ -42,6 +42,7 @@ function TaskCommand({ task, file, command, close, reload, done }: Props & { com
   const stale = task.version !== data.version
 
   async function submit() {
+    if (!draft.filesReady || stale) return
     const body = {
       action: command, version: data.version,
       text: data.text.trim() || undefined, coordinates: parseCoordinates(data.coordinates),
@@ -91,7 +92,7 @@ function TaskCommand({ task, file, command, close, reload, done }: Props & { com
       </FormBody>
       <div className="dialog-actions">
         <button type="button" disabled={action.busy} onClick={close}>Назад</button>
-        <button className="primary" disabled={action.busy || stale || !!draft.missing.length || command === 'REASSIGN' && !parent}>
+        <button className="primary" disabled={action.busy || stale || !draft.filesReady || command === 'REASSIGN' && !parent}>
           {action.busy ? 'Сохранение…' : commands[command]}
         </button>
       </div>

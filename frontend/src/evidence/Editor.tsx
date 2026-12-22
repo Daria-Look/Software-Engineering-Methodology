@@ -32,6 +32,7 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
   const stale = item && data.version !== item.version
 
   async function submit() {
+    if (!draft.filesReady || stale) return
     const path = '/cases/' + parent.id + '/evidence'
     const body = { ...data, coordinates: parseCoordinates(data.coordinates),
       foundAt: item && data.foundAt === localInput(item.foundAt) ? item.foundAt : localInstant(data.foundAt) }
@@ -89,7 +90,7 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
       </FormBody>
       <div className="dialog-actions">
         <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
-        <button className="primary" disabled={action.busy || stale || !!draft.missing.length}>
+        <button className="primary" disabled={action.busy || stale || !draft.filesReady}>
           {action.busy ? 'Сохранение…' : item ? 'Сохранить' : 'Зарегистрировать'}
         </button>
       </div>

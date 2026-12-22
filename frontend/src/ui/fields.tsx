@@ -56,30 +56,24 @@ export function LocationInput({ value, change }: { value: string; change: (text:
   </div>
 }
 
-const maxFile = 50 * 1024 * 1024
-
 export function FilePicker({ draft, progress }: {
-  draft: { files: File[]; changeFiles: (files: File[]) => void; missing: string[]; forgetMissing: () => void }
+  draft: {
+    files: File[]
+    changeFiles: (files: File[]) => void
+    missing: string[]
+    forgetMissing: () => void
+    fileError?: string
+  }
   progress?: number
 }) {
   const input = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
-  const [error, setError] = useState<Error>()
-  const { files, changeFiles, missing } = draft
+  const { files, changeFiles, missing, fileError } = draft
 
   function collect(field: HTMLInputElement) {
-    const list = [...files, ...Array.from(field.files || [])]
+    if (!field.files?.length) return
+    changeFiles([...files, ...Array.from(field.files)])
     field.value = ''
-    const bad = list.find(f => !f.size || f.size > maxFile || !/\.(jpe?g|png|webp|pdf|docx|txt)$/i.test(f.name))
-    if (bad) {
-      const cause = !bad.size ? 'файл пуст' : bad.size > maxFile ? 'размер превышает 50 МБ' : 'формат не поддерживается'
-      setError(new Error(bad.name + ' — ' + cause))
-    } else if (list.length > 5) {
-      setError(new Error('За один раз можно отправить до пяти файлов.'))
-    } else {
-      setError(undefined)
-      changeFiles(list)
-    }
   }
 
   return <div className="field">
@@ -92,14 +86,18 @@ export function FilePicker({ draft, progress }: {
       <button type="button" className="camera" onClick={() => camera.current?.click()}><Icon name="camera" />Камера</button>
     </div>
     <small>До 5 файлов по 50 МБ. JPG, PNG, WebP, PDF, DOCX или TXT.</small>
-    <Issue error={error} />
+    {fileError && <div className="notice problem" role="alert">
+      <Icon name="alert" />
+      <div>{fileError}</div>
+      <button type="button" className="link" onClick={() => changeFiles(files)}>Отменить добавление</button>
+    </div>}
     {missing.length > 0 && <div className="notice caution">
       Добавьте файлы повторно — {missing.join(', ')}
       <button className="link" type="button" onClick={draft.forgetMissing}>Продолжить без них</button>
     </div>}
     {files.map((file, i) => <div key={i} className="file"><span>{file.name}</span><small>{byteSize(file.size)}</small>
       <IconButton label={'Убрать ' + file.name} icon="close"
-        onClick={() => { changeFiles(files.filter((_, n) => n !== i)); setError(undefined) }} />
+        onClick={() => changeFiles(files.filter((_, n) => n !== i))} />
     </div>)}
     {progress != null && files.length > 0 && <div role="status" className="upload">
       <progress aria-label="Отправка файлов" value={progress} max="100" />

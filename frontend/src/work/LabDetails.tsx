@@ -39,6 +39,7 @@ function Conclusion({ item, done, close }: { item: Lab; done: (result: Lab) => v
   const { data, update } = draft
 
   async function submit() {
+    if (!draft.filesReady) return
     setProgress(0)
     try {
       const completed = await upload<Lab>(resource(item) + '/result', 'POST', data, draft.files, setProgress)
@@ -70,7 +71,7 @@ function Conclusion({ item, done, close }: { item: Lab; done: (result: Lab) => v
       </FormBody>
       <div className="dialog-actions">
         <button type="button" onClick={close} disabled={action.busy}>Назад</button>
-        <button className="primary" disabled={action.busy || !!draft.missing.length}>
+        <button className="primary" disabled={action.busy || !draft.filesReady}>
           {action.busy ? 'Отправка…' : 'Отправить заключение'}
         </button>
       </div>
