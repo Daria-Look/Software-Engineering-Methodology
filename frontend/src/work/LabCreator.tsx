@@ -5,7 +5,7 @@ import { go, useAction, useLoad } from '../hooks'
 import type { CaseDetail, Evidence, Lab } from '../model'
 import { useSession } from '../session'
 import { Issue, Modal, Wait } from '../ui/common'
-import { DraftNotice, FormBody } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
 
 export function LabCreator({ file, evidenceId, close, requests }: {
   file: CaseDetail; evidenceId?: string; close: () => void; requests: Lab[]
@@ -76,7 +76,7 @@ export function LabCreator({ file, evidenceId, close, requests }: {
         {!conflict && <Issue error={action.error} />}
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" onClick={close} disabled={action.busy}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={action.busy || !state.data?.length || !!active || !analysts.length}>
           {action.busy ? 'Отправка…' : 'Отправить запрос'}
         </button>

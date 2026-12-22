@@ -6,7 +6,7 @@ import { theoryStates } from '../model'
 import type { Analysis, Fact, NodeRef, Theory, TheoryStatus } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal } from '../ui/common'
-import { DraftNotice, FormBody } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
 import { Icon } from '../ui/Icon'
 import { key } from './layout'
 import { EdgeList, FactPicker, LinkForm, newLink } from './Links'
@@ -120,7 +120,7 @@ export function GraphEditor({ path, edit, analysis, close, saved, reload }: Prop
         </div> : <Issue error={action.error} />}
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={action.busy || stale || (!data.include && !data.links.length)}>
           {action.busy ? 'Сохранение…' : !theory && data.include ? 'Сохранить черновик' : 'Сохранить'}
         </button>

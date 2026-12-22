@@ -6,7 +6,7 @@ import { priorities, roles } from '../model'
 import type { CaseDetail, Priority, Task } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal } from '../ui/common'
-import { DraftNotice, FormBody } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
 
 export function Assignees({ file, except }: { file: CaseDetail; except?: number }) {
   return file.members.filter(m => m.active && m.id !== except && ['AGENT', 'ASSISTANT'].includes(m.role))
@@ -67,7 +67,7 @@ export function TaskCreator({ file, close }: { file: CaseDetail; close: () => vo
         <Issue error={action.error} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={!available || action.busy}>{action.busy ? 'Назначение…' : 'Назначить'}</button>
       </div>
     </form>

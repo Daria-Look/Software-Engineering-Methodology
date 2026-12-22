@@ -7,7 +7,7 @@ import { priorities, roles } from '../model'
 import type { CaseDetail, Employee, Priority } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal, Search, Wait } from '../ui/common'
-import { DraftNotice, FormBody } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
 import { categories } from './Stamp'
 
 export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: () => void; reload?: () => void }) {
@@ -96,7 +96,7 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
         <Issue error={action.error} retry={action.issue?.status === 409 ? reload : undefined} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={action.busy || !people || stale}>
           {action.busy ? 'Сохранение…' : item ? 'Сохранить' : 'Создать дело'}
         </button>

@@ -7,7 +7,7 @@ import { evidenceTypes } from '../model'
 import type { CaseOption, Evidence, Priority } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal } from '../ui/common'
-import { DraftNotice, FormBody, FilePicker, LocationInput } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody, FilePicker, LocationInput } from '../ui/fields'
 
 type Props = {
   parent: CaseOption
@@ -88,7 +88,7 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
         <Issue error={action.error} retry={action.issue?.status === 409 ? reload : undefined} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" onClick={close} disabled={action.busy}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={action.busy || stale || !!draft.missing.length}>
           {action.busy ? 'Сохранение…' : item ? 'Сохранить' : 'Зарегистрировать'}
         </button>

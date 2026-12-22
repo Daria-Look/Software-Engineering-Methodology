@@ -6,7 +6,7 @@ import { useAction } from '../hooks'
 import type { Interview, Participant, Scene } from '../model'
 import { useSession } from '../session'
 import { Issue, Modal } from '../ui/common'
-import { DraftNotice, FormBody, LocationInput } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody, LocationInput } from '../ui/fields'
 
 type Props = { path: string; done: (id: number) => void; close: () => void }
 
@@ -36,7 +36,7 @@ function Editor({ path, title, item, draft, body, children, close, done }: Props
         <Issue error={action.error} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={stale || action.busy}>{action.busy ? 'Сохранение…' : 'Сохранить'}</button>
       </div>
     </form>

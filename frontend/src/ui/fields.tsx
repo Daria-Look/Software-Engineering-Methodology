@@ -18,6 +18,10 @@ export function Password(props: InputHTMLAttributes<HTMLInputElement>) {
   </span>
 }
 
+export function CancelEdit({ busy, discard, close }: { busy: boolean; discard: () => void; close: () => void }) {
+  return <button type="button" disabled={busy} onClick={() => { discard(); close() }}>Отмена</button>
+}
+
 export function DraftNotice({ draft }: {
   draft: { restored: boolean; discard: () => void; volatile: boolean }
 }) {

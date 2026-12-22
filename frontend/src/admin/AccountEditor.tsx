@@ -6,7 +6,7 @@ import { roles } from '../model'
 import type { CaseOption, Role, UserDetails } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal, Search } from '../ui/common'
-import { DraftNotice, FormBody, Password } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody, Password } from '../ui/fields'
 
 export function AccountEditor({ account, cases, close, saved }: {
   account?: UserDetails; cases: CaseOption[]; close: () => void; saved: (next: UserDetails) => void
@@ -86,7 +86,7 @@ export function AccountEditor({ account, cases, close, saved }: {
         <Issue error={action.error} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={action.busy || stale}>
           {action.busy ? 'Сохранение…' : target ? 'Сохранить права' : 'Добавить пользователя'}
         </button>
