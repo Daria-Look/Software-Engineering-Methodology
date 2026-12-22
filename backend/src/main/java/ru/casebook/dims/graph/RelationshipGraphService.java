@@ -1,5 +1,6 @@
 package ru.casebook.dims.graph;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -8,6 +9,7 @@ import ru.casebook.dims.api.ApiException;
 import ru.casebook.dims.audit.AuditService;
 import ru.casebook.dims.auth.Actor;
 import ru.casebook.dims.cases.CaseAccess;
+import ru.casebook.dims.cases.MaterialChanged;
 
 import java.time.Clock;
 import java.util.*;
@@ -26,15 +28,18 @@ public class RelationshipGraphService {
     private final HypothesisRepository hypotheses;
     private final CaseAccess access;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     RelationshipGraphService(GraphRepository graphs, RelationshipRepository relationships,
-                             HypothesisRepository hypotheses, CaseAccess access, AuditService audit, Clock clock) {
+                             HypothesisRepository hypotheses, CaseAccess access, AuditService audit,
+                             ApplicationEventPublisher events, Clock clock) {
         this.graphs = graphs;
         this.relationships = relationships;
         this.hypotheses = hypotheses;
         this.access = access;
         this.audit = audit;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -102,7 +107,7 @@ public class RelationshipGraphService {
             audit.record(actor.id(), input.id() == null ? "HYPOTHESIS_CREATED" : "HYPOTHESIS_UPDATED",
                     "HYPOTHESIS", hypothesis.id(), Map.of("caseId", caseId));
         }
-        graph.advance(clock.instant());
+        events.publishEvent(new MaterialChanged(caseId));
         audit.record(actor.id(), "GRAPH_UPDATED", "GRAPH", graph.id(), Map.of("caseId", caseId, "relationships", newIds));
         graphs.flush();
         return analysis(actor, caseId);

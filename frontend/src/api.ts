@@ -141,10 +141,12 @@ export async function download(path: string, name: string) {
 export async function stream(signal: AbortSignal, refresh: () => void) {
   const session = bearer
   let delay = 1000
+  let reconnecting = false
   while (!signal.aborted && session && session === bearer) {
     try {
       const response = await request('/notifications/stream', { headers: { Accept: 'text/event-stream' }, signal })
-      if (!response.body) return
+      if (!response.body || signal.aborted || session !== bearer) return
+      if (reconnecting) window.dispatchEvent(new CustomEvent('casebook:graph'))
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
       delay = 1000
       let buffer = ''
@@ -155,6 +157,10 @@ export async function stream(signal: AbortSignal, refresh: () => void) {
         buffer = parts.pop() ?? ''
         for (const event of parts) {
           if (/^event:\s*refresh$/m.test(event)) refresh()
+          if (/^event:\s*graph$/m.test(event)) {
+            const id = /^data:\s*(\d+)$/m.exec(event)
+            if (id) window.dispatchEvent(new CustomEvent('casebook:graph', { detail: Number(id[1]) }))
+          }
           if (/^event:\s*logout$/m.test(event)) {
             if (bearer) {
               setToken(null)
@@ -167,6 +173,7 @@ export async function stream(signal: AbortSignal, refresh: () => void) {
     } catch (error) {
       if (signal.aborted || error instanceof ApiError && error.status === 401) return
     }
+    reconnecting = true
     if (!signal.aborted) await new Promise(resolve => setTimeout(resolve, delay))
     delay = Math.min(delay * 2, 30000)
   }

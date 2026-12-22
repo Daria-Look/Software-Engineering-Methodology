@@ -31,6 +31,17 @@ test('две версии графа, закрытие с поручением �
   await click('.tile[href$="/graph"]')
   await moveNode()
 
+  await driver.executeScript(() => {
+    window.graphUpdates = []
+    window.addEventListener('casebook:graph', event => window.graphUpdates.push(event.detail))
+  })
+  const other = await api('/cases', inspector, { title: 'Отдельное дело', description: 'Пропажа печати',
+    priority: 'LOW', openedAt: '2026-03-01', responsibleUserId: INSPECTOR.id, memberIds: [] })
+  await api('/cases/' + other.summary.id + '/status', inspector, { status: 'IN_PROGRESS', version: 0 }, 'PUT')
+  await api(path + '/materials/scenes', detective, { address: 'Контора', description: 'Открыт сейф' })
+  await visible('.node.LOCATION')
+  assert.deepEqual(await driver.executeScript('return window.graphUpdates'), [summary.id])
+
   await click('#graph-actions .primary')
   await type('dialog input[maxlength="250"]', 'Замок открыли без ключа')
   const reasoning = 'В замке остался металлический обломок'

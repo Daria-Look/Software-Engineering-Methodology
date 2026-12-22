@@ -74,9 +74,10 @@ export function MaterialsPage({ file, section, selected }: { file: CaseDetail; s
           <p className="prose">{interview.transcript}</p>
         </>}
       </div>
-      {writable && <div className="dialog-actions">
-        <button onClick={() => edit(true)}><Icon name="edit" />Изменить</button>
-      </div>}
+      <div className="dialog-actions">
+        <a className="case-link push-left" href={'#/cases/' + file.summary.id}>Дело № {file.summary.number}</a>
+        {writable && <button onClick={() => edit(true)}><Icon name="edit" />Изменить</button>}
+      </div>
     </Modal>
   }
 

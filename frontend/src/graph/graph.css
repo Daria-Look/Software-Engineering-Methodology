@@ -79,6 +79,8 @@
 .scene-matches a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center }
 .scene-matches small { display: block }
 .relations { padding: 0; list-style: none }
+.relation-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px }
+.relation-path a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font-weight: bold }
 .relations li { display: flex; gap: 6px 20px; flex-wrap: wrap; justify-content: space-between; font-size: 14px; align-items: center; padding-block: 14px; overflow-wrap: anywhere }
 .relations li + li { border-top: 1px solid var(--line) }
 .relations li:first-child { padding-top: 0 }

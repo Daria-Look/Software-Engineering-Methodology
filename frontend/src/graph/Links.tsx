@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { detailPath } from '../format'
 import { nodeTypes } from '../model'
-import type { Analysis, Edge, Fact, FactRole, Priority, Subject } from '../model'
+import type { Analysis, Edge, Fact, FactRole, NodeRef, Priority, Subject } from '../model'
 import { Choices, IconButton, PriorityMark, Search } from '../ui/common'
 import { key, nameOf } from './layout'
 
@@ -10,13 +11,18 @@ export function percent(n: number) {
   return n.toLocaleString('ru', { style: 'percent', maximumFractionDigits: 2 })
 }
 
-export function EdgeList({ analysis, edges, facts }: { analysis: Analysis; edges: Edge[]; facts?: Fact[] }) {
+export function EdgeList({ analysis, edges, facts, base }: {
+  analysis: Analysis; edges: Edge[]; facts?: Fact[]; base?: string
+}) {
   const name = nameOf(analysis.subjects)
+  function subject(ref: NodeRef) {
+    return base ? <a href={'#' + detailPath(base, ref)}>{name(ref)}</a> : <strong>{name(ref)}</strong>
+  }
   return <ul className="relations">
     {edges.map(edge => {
       const role = facts?.find(fact => fact.relationshipId === edge.id)?.role
       return <li key={edge.id}>
-        <div><strong>{name(edge.source)}</strong> · {edge.relationshipType} → <strong>{name(edge.target)}</strong></div>
+        <div className="relation-path">{subject(edge.source)} <span>· {edge.relationshipType} →</span> {subject(edge.target)}</div>
         <div className="relation-meta">
           {role && <b className={role}>{roles[role]}</b>}
           <span>Уверенность {percent(edge.confidence)}</span><PriorityMark level={edge.importance} feminine />

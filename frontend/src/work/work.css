@@ -7,7 +7,7 @@
 .work-title { display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap }
 .work-title .number { font-size: 14px }
 .work-details h3 { font-size: 19px }
-.case-link { display: flex; align-items: center; width: fit-content; min-height: 44px }
+.case-link { display: flex; align-items: center; width: fit-content; min-width: 44px; min-height: 44px }
 .work-details .actions { margin-top: 4px }
 .work-details form { scroll-margin-block: 92px }
 @media (max-width: 550px) {

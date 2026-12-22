@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { api, reconnect, setToken, token } from './api'
+import { api, reconnect, setToken, stream, token } from './api'
 
 const network: boolean[] = []
 const fetch = vi.fn<typeof globalThis.fetch>()
@@ -56,6 +56,26 @@ it('отказ справочника не прерывает работу с з
   fetch.mockResolvedValueOnce(Response.json(problem, { status: 502 }))
   await expect(api('/labs/substances')).rejects.toMatchObject(problem)
   expect(network).toEqual([true])
+})
+
+it('собирает обновление графа из частей потока и отличает его от уведомления', async () => {
+  const cases: number[] = []
+  window.addEventListener('casebook:graph', event => cases.push((event as CustomEvent<number>).detail))
+  const refresh = vi.fn()
+  setToken('current')
+  const encoded = new TextEncoder()
+  const chunks = new ReadableStream({
+    start(writer) {
+      writer.enqueue(encoded.encode('event:refresh\ndata:1\n\nevent:gra'))
+      writer.enqueue(encoded.encode('ph\r\ndata:18\r\n\r\nevent:graph\ndata:text\n\nevent:logout\ndata:1\n\n'))
+      writer.close()
+    },
+  })
+  fetch.mockResolvedValueOnce(new Response(chunks))
+  await stream(new AbortController().signal, refresh)
+  expect(cases).toEqual([18])
+  expect(refresh).toHaveBeenCalledOnce()
+  expect(token()).toBeNull()
 })
 
 it('поздний отказ по старому токену не закрывает новый сеанс', async () => {

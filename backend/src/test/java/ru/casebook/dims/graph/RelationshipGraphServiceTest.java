@@ -2,11 +2,13 @@ package ru.casebook.dims.graph;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import ru.casebook.dims.api.ApiException;
 import ru.casebook.dims.audit.AuditService;
 import ru.casebook.dims.auth.Actor;
 import ru.casebook.dims.cases.CaseAccess;
 import ru.casebook.dims.cases.CaseFile;
+import ru.casebook.dims.cases.MaterialChanged;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,8 +26,9 @@ class RelationshipGraphServiceTest {
     private final HypothesisRepository hypotheses = mock();
     private final CaseAccess access = mock();
     private final AuditService audit = mock();
+    private final ApplicationEventPublisher events = mock();
     private final RelationshipGraphService service = new RelationshipGraphService(graphs, relationships, hypotheses,
-            access, audit, CLOCK);
+            access, audit, events, CLOCK);
     private final Actor detective = actor(1, DETECTIVE);
     private final Ref evidence = new Ref(Type.EVIDENCE, 2L);
     private final Ref task = new Ref(Type.TASK, 3L);
@@ -97,6 +100,7 @@ class RelationshipGraphServiceTest {
         verify(relationships).save(argThat(r -> r.view().target().equals(task)));
         verify(hypotheses).save(argThat(h -> h.view().facts().equals(List.of(new Fact(8L, FactRole.SUPPORTS)))));
         verify(graphs).flush();
+        verify(events).publishEvent(new MaterialChanged(9));
     }
 
     @Test

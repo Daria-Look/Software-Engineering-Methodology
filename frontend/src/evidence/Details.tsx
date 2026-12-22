@@ -10,7 +10,8 @@ import { Attachments, Modal, PriorityMark, Status, Wait } from '../ui/common'
 import { Icon } from '../ui/Icon'
 import { Facts } from '../ui/records'
 
-export function EvidenceDetails({ item, members, close, edit }: {
+export function EvidenceDetails({ item, members, caseNumber, close, edit }: {
+  caseNumber?: string
   item: Evidence; members: Employee[]; close: () => void; edit?: () => void
 }) {
   const { user } = useSession()
@@ -36,6 +37,7 @@ export function EvidenceDetails({ item, members, close, edit }: {
   return <Modal title={item.title} close={close} wide>
     <div className="dialog-content stack">
       <div className="case-meta">
+        <a className="case-link" href={'#' + base}>{caseNumber ? 'Дело № ' + caseNumber : 'К делу'}</a>
         <span className="number">{item.inventoryNumber}</span>
         <Status code={item.status}>{evidenceStates[item.status]}</Status>
         <PriorityMark level={item.importance} feminine />

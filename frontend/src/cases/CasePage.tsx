@@ -37,7 +37,8 @@ export function CasePage({ id, section, selected, target }: Route) {
       section === 'reports' && user.role !== 'ASSISTANT' ? <Reports file={file} /> :
       (section === 'graph' || section === 'hypotheses') && (user.role === 'DETECTIVE' ||
         section === 'hypotheses' && file.summary.status === 'CLOSED' && user.role === 'INSPECTOR') ?
-        <GraphPage file={file} theories={section === 'hypotheses'} target={Number(selected)} /> :
+        <GraphPage key={section + '/' + selected} file={file} reloadCase={state.reload}
+          theories={section === 'hypotheses'} target={Number(selected)} /> :
       <Empty title="Раздел недоступен" />}
   </div>
 }

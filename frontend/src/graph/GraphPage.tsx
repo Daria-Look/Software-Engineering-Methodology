@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EvidenceEditor } from '../evidence/Editor'
 import { dateTime, detailPath, plural, query } from '../format'
 import { useDebounced, useLoad, useTitle } from '../hooks'
@@ -19,7 +19,9 @@ import './graph.css'
 type Tab = 'board' | 'theories' | 'links'
 type Editor = Edition | { type: 'person' | 'evidence' }
 
-function TheoryList({ analysis, target, revise }: { analysis: Analysis; target?: number; revise?: (id: number) => void }) {
+function TheoryList({ base, analysis, target, revise }: {
+  base: string; analysis: Analysis; target?: number; revise?: (id: number) => void
+}) {
   const hypotheses = [...analysis.hypotheses].reverse()
   hypotheses.sort((a, b) => Number(b.id === target) - Number(a.id === target))
   if (!hypotheses.length) return <Empty title="Гипотез пока нет" />
@@ -35,7 +37,7 @@ function TheoryList({ analysis, target, revise }: { analysis: Analysis; target?:
         <time className="muted">{dateTime(theory.createdAt)}</time>
       </div>
       <p className="prose">{theory.description}</p>
-      {!!theory.facts.length && <EdgeList analysis={analysis} facts={theory.facts}
+      {!!theory.facts.length && <EdgeList base={base} analysis={analysis} facts={theory.facts}
         edges={analysis.relationships.filter(edge => theory.facts.some(f => f.relationshipId === edge.id))} />}
     </article>)}
   </div>
@@ -68,14 +70,16 @@ function NodeMap({ graph, base, analysis, select, active, connect }: {
         </div>
       </div>
       <p className="prose">{current.detail}</p>
-      {!!edges.length && <EdgeList analysis={analysis} edges={edges} />}
+      {!!edges.length && <EdgeList base={base} analysis={analysis} edges={edges} />}
       {connect && current.ref.type === 'EVIDENCE' && <SceneMatches key={analysis.version} base={base}
         evidenceId={current.ref.id} choose={target => connect(current.ref, target)} />}
     </div>
   </>
 }
 
-export function GraphPage({ file, theories, target }: { file: CaseDetail; theories: boolean; target?: number }) {
+export function GraphPage({ file, theories, target, reloadCase }: {
+  file: CaseDetail; theories: boolean; target?: number; reloadCase: () => void
+}) {
   const { user } = useSession()
   const inspector = user.role === 'INSPECTOR'
   const writable = !inspector && file.summary.status !== 'CLOSED'
@@ -97,6 +101,28 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
   const analysis = state.data
   const graph = view.data
   const needsFilter = graph && graph.total > graph.limit && !type && !term
+  const [pending, setPending] = useState(false)
+  const reloadAnalysis = state.reload
+  const reloadView = view.reload
+  useEffect(() => {
+    if (inspector) return
+    const changed = (event: Event) => {
+      const id = (event as CustomEvent<number | null>).detail
+      if (id === null || id === file.summary.id) setPending(true)
+    }
+    window.addEventListener('casebook:graph', changed)
+    return () => window.removeEventListener('casebook:graph', changed)
+  }, [file.summary.id, inspector])
+  useEffect(() => {
+    if (!pending || panel) return
+    const timer = setTimeout(() => {
+      setPending(false)
+      reloadCase()
+      reloadAnalysis()
+      reloadView()
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [pending, panel, reloadCase, reloadAnalysis, reloadView])
   if (!analysis) return <Wait state={state} />
 
   const canLink = writable && analysis.subjects.length > 1
@@ -107,6 +133,8 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
   }
 
   function reload() {
+    setPending(false)
+    reloadCase()
     state.reload()
     view.reload()
   }
@@ -177,10 +205,10 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
         <NodeMap base={base} graph={graph} analysis={analysis} active={active} select={select}
           connect={canLink ? (source, target) => edit({ type: 'link', source, target }) : undefined} />}
     </>}
-    {tab === 'theories' && <TheoryList analysis={analysis} target={highlight}
+    {tab === 'theories' && <TheoryList base={base} analysis={analysis} target={highlight}
       revise={writable ? theoryId => edit({ type: 'theory', theoryId }) : undefined} />}
     {tab === 'links' && (analysis.relationships.length ?
-      <div className="card panel"><EdgeList analysis={analysis} edges={analysis.relationships} /></div> :
+      <div className="card panel"><EdgeList base={base} analysis={analysis} edges={analysis.relationships} /></div> :
       <Empty title="Связей пока нет" />)}
     {panel?.type === 'person' && <PersonEditor path={base + '/materials/people'} close={close} done={id => added({ type: 'PERSON', id })} />}
     {panel?.type === 'evidence' && <EvidenceEditor parent={file.summary} close={close} reload={reload}

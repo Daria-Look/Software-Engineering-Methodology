@@ -52,7 +52,7 @@ export function EvidencePage({ file, selected, caseId }: { file?: CaseDetail; se
         reload={state.reload} saved={result => { edit(false); state.reload(); go(path + '/' + result.id) }} />
     }
     if (item) return <EvidenceDetails item={item} close={close} members={file?.members ?? []}
-      edit={writable ? () => edit(true) : undefined} />
+      caseNumber={file?.summary.number ?? parent?.number} edit={writable ? () => edit(true) : undefined} />
     if (state.loading) return null
     return <Modal title="Улика недоступна" close={close}>
       <div className="dialog-content">Проверьте доступ к делу и статус поручения.</div>
