@@ -167,14 +167,30 @@ begin
     end loop;
 end $$;
 
+create function pg_temp.contents(tab regclass) returns jsonb language plpgsql as $$
+declare
+    rows_before jsonb;
+begin
+    execute format('select jsonb_agg(to_jsonb(t) order by to_jsonb(t)) from %s t', tab) into rows_before;
+    return rows_before;
+end $$;
+
 create procedure pg_temp.run(n integer) language plpgsql as $$
 declare
     p plan;
     violated text;
     col text;
+    before_probe jsonb;
+    parent regclass;
+    parent_before jsonb;
 begin
     select * into strict p from plan where step = n;
     if p.setup is not null then execute p.setup; end if;
+    if p.state is not null then before_probe := pg_temp.contents(p.relation); end if;
+    if p.kind = 'FK delete' then
+        select confrelid into strict parent from pg_constraint where conrelid = p.relation and conname = p.rule_name;
+        parent_before := pg_temp.contents(parent);
+    end if;
     begin
         execute p.statement;
     exception when others then
@@ -183,6 +199,12 @@ begin
             or (p.rule_name is not null and p.rule_name <> coalesce(nullif(violated, ''), col)) then
             raise exception 'Step % (% %), expected % %, got % % %: %', n, p.relation, p.kind,
                 p.state, p.rule_name, sqlstate, violated, col, sqlerrm;
+        end if;
+        if pg_temp.contents(p.relation) is distinct from before_probe then
+            raise exception 'Step % changed % despite rejection', n, p.relation;
+        end if;
+        if parent is not null and pg_temp.contents(parent) is distinct from parent_before then
+            raise exception 'Step % changed parent % despite rejection', n, parent;
         end if;
         return;
     end;
