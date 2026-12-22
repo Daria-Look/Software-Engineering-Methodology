@@ -8,7 +8,6 @@ import type { Analysis, CaseDetail, Graph, NodeRef, Theory } from '../model'
 import { useSession } from '../session'
 import { Choices, Empty, Pager, Search, Status, Wait } from '../ui/common'
 import { Icon } from '../ui/Icon'
-import { PageTitle } from '../ui/records'
 import { Board } from './Board'
 import { GraphEditor } from './GraphEditor'
 import type { Edition } from './GraphEditor'
@@ -87,6 +86,7 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
   const writable = !inspector && file.summary.status !== 'CLOSED'
   const [tab, show] = useState<Tab>(theories ? 'theories' : 'board')
   const [panel, edit] = useState<Editor>()
+  const [actionsOpen, toggleActions] = useState(false)
   const [active, select] = useState<NodeRef>()
   const [highlight, setHighlight] = useState(target)
   const [q, search] = useState('')
@@ -97,7 +97,7 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
   const path = base + '/graph'
   const state = useLoad<Analysis>(base + '/hypotheses')
   const view = useLoad<Graph>(tab === 'board' && !inspector ? query(path, { q: term, type, page }) : null)
-  const title = inspector ? 'Гипотезы' : 'Гипотезы и связи'
+  const title = tab === 'board' ? 'Граф связей' : tab === 'links' ? 'Связи' : 'Гипотезы'
   useTitle(title)
   const analysis = state.data
   const graph = view.data
@@ -105,6 +105,11 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
 
   const canLink = writable && analysis.subjects.length > 1
   const close = () => edit(undefined)
+  function open(editor: Editor) {
+    toggleActions(false)
+    edit(editor)
+  }
+
   function reload() {
     state.reload()
     view.reload()
@@ -127,34 +132,48 @@ export function GraphPage({ file, theories, target }: { file: CaseDetail; theori
   }
 
   return <>
-    <PageTitle title={title} caption={'Дело № ' + file.summary.number}>
-      {writable && <button className="primary" onClick={() => edit({ type: 'theory' })}><Icon name="plus" />Новая гипотеза</button>}
-      {canLink && <button onClick={() => edit({ type: 'link' })}><Icon name="link" />Создать связь</button>}
-    </PageTitle>
-    {!inspector && <div className="toolbar">
+    <div className="graph-heading">
+      <h1>{title}</h1>
+      {writable && <>
+        <button className="more-actions primary" aria-expanded={actionsOpen} aria-controls="graph-actions"
+          onClick={() => toggleActions(!actionsOpen)}>
+          Добавить<Icon name="down" size={16} />
+        </button>
+        <div className="actions" id="graph-actions">
+          <button className="primary" onClick={() => open({ type: 'theory' })}>Новая гипотеза</button>
+          {canLink && <button onClick={() => open({ type: 'link' })}>Создать связь</button>}
+          {tab === 'board' && <>
+            <button onClick={() => open({ type: 'person' })}>Добавить лицо</button>
+            <button onClick={() => open({ type: 'evidence' })}>Добавить улику</button>
+          </>}
+        </div>
+      </>}
+    </div>
+    {!inspector && <div className="graph-tools">
       <div className="tabs" role="group" aria-label="Анализ">
         <button aria-pressed={tab === 'board'} onClick={() => show('board')}>Граф</button>
         <button aria-pressed={tab === 'theories'} onClick={() => show('theories')}>Гипотезы<span>{analysis.hypotheses.length}</span></button>
         <button aria-pressed={tab === 'links'} onClick={() => show('links')}>Связи<span>{analysis.relationships.length}</span></button>
       </div>
-      {tab === 'board' && writable && <div className="actions node-actions">
-        <button onClick={() => edit({ type: 'person' })}><Icon name="user" />Добавить лицо</button>
-        <button onClick={() => edit({ type: 'evidence' })}><Icon name="search" />Добавить улику</button>
-      </div>}
-    </div>}
-    {tab === 'board' && <>
-      <div className="toolbar">
+      {tab === 'board' && <div className="graph-search">
         <Search value={q} label="Поиск по узлам" onChange={value => { search(value); change(0) }} />
         <select aria-label="Тип объекта" value={type} onChange={event => { filter(event.target.value); change(0) }}>
           <option value="">Все объекты</option><Choices options={nodeTypes} />
         </select>
-        {(type || q) && <button className="link" onClick={() => { search(''); filter(''); change(0) }}>Сбросить</button>}
-        {graph && <Pager page={{ ...graph, size: graph.limit, items: graph.nodes }} onChange={change} />}
-      </div>
+      </div>}
+    </div>}
+    {tab === 'board' && <>
+      {graph && graph.total > graph.limit && <div className="graph-pages">
+        <span>На графе не более {graph.limit} объектов. Уточните поиск или перейдите на другую страницу.</span>
+        <Pager page={{ ...graph, size: graph.limit, items: graph.nodes }} onChange={change} />
+      </div>}
       {graph && graph.version !== analysis.version && !state.loading && !view.loading && <div className="notice caution">
         Граф обновился. <button className="link" onClick={reload}>Показать изменения</button>
       </div>}
-      {!graph ? <Wait state={view} /> :
+      {!graph ? <Wait state={view} /> : !graph.nodes.length && (type || q) ?
+        <Empty title="Объекты не найдены">
+          <button className="link" onClick={() => { search(''); filter(''); change(0) }}>Показать весь граф</button>
+        </Empty> :
         <NodeMap base={base} graph={graph} analysis={analysis} active={active} select={select}
           connect={canLink ? source => edit({ type: 'link', source }) : undefined} />}
     </>}

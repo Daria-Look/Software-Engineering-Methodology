@@ -19,9 +19,22 @@ export function matches(edge: Edge, ref: NodeRef) {
   return key(edge.source) === key(ref) || key(edge.target) === key(ref)
 }
 
-export function layout(count: number): Point[] {
+function columnPair(count: number, direction: number): Point[] {
+  return Array.from({ length: count }, (_, index) => {
+    const single = count % 2 !== 0 && index === count - 1
+    const x = single ? 0 : (index % 2 ? 116 : -116)
+    return { x, y: direction * (1 + Math.floor(index / 2)) * 102 }
+  })
+}
+
+export function layout(count: number, portrait = false): Point[] {
   if (!count) return []
   const points: Point[] = [{ x: 0, y: 0 }]
+  if (portrait && count <= 15) {
+    const above = Math.floor(count / 2)
+    return [...points, ...columnPair(above, -1), ...columnPair(count - 1 - above, 1)]
+  }
+
   if (count <= 11) {
     for (let i = 0; i < count - 1; i++) {
       const angle = 2 * Math.PI * i / (count - 1)
@@ -64,7 +77,9 @@ export function fit(points: Point[], width: number, height: number): Camera {
   const top = Math.min(...ys)
   const right = Math.max(...xs)
   const bottom = Math.max(...ys)
-  const scale = Math.min(1, (width - 56) / (right - left + nodeWidth), (height - 72) / (bottom - top + nodeHeight))
+  const margin = width < 610 ? 38 : 48
+  const scale = Math.max(.06, Math.min(1, (width - margin) / (right - left + nodeWidth),
+    (height - margin) / (bottom - top + nodeHeight)))
   return { scale, x: -scale * (right + left) / 2, y: -scale * (bottom + top) / 2 }
 }
 
@@ -109,18 +124,22 @@ export function wire(a: Point, b: Point, points: Point[]) {
 
   const horizontal = [a.y, b.y].flatMap(y => [y - 53, y + 53])
   const vertical = [a.x, b.x].flatMap(x => [x - 112, x + 112])
+  const portX = b.x + (a.y === b.y ? 0 : Math.sign(a.x - b.x) * 52)
+  const portY = b.y + (a.x === b.x ? 0 : Math.sign(a.y - b.y) * 20)
   const routes = [
-    ...horizontal.map(y => [{ x: a.x, y }, { x: b.x, y }]),
-    ...vertical.map(x => [{ x, y: a.y }, { x, y: b.y }]),
+    ...horizontal.map(y => [{ x: a.x, y }, { x: portX, y }]),
+    ...vertical.map(x => [{ x, y: a.y }, { x, y: portY }]),
   ]
   for (const y of horizontal.slice(0, 2)) {
-    for (const x of vertical.slice(2)) routes.push([{ x: a.x, y }, { x, y }, { x, y: b.y }])
+    for (const x of vertical.slice(2)) routes.push([{ x: a.x, y }, { x, y }, { x, y: portY }])
   }
   for (const turn of routes) {
-    const path = [a, ...turn, b]
+    const end = turn[turn.length - 1]
+    const destination = end.x === portX ? { x: portX, y: b.y } : { x: b.x, y: portY }
+    const path = [a, ...turn, destination]
     if (!path.slice(1).every((p, i) => clear(path[i], p))) continue
     const first = clipLine(a, turn[0], 1)
-    const last = clipLine(turn[turn.length - 1], b, 1)
+    const last = clipLine(end, destination, 1)
     return 'M' + first.x1 + ' ' + first.y1 + turn.map(t => 'L' + t.x + ' ' + t.y).join('') +
       'L' + last.x2 + ' ' + last.y2
   }

@@ -1,3 +1,4 @@
+import { usePinch } from '@use-gesture/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { nodeTypes } from '../model'
@@ -21,6 +22,8 @@ export function Board({ graph, active, select }: {
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
+  const dragged = useRef(false)
+  const arranged = useRef(false)
   const [points, setPoints] = useState(() => layout(graph.nodes.length))
   const [view, setView] = useState<Camera>({ scale: 1, x: 0, y: 0 })
   const [moving, setMoving] = useState(false)
@@ -28,17 +31,47 @@ export function Board({ graph, active, select }: {
     const positions = new Map(graph.nodes.map((node, i) => [key(node.ref), points[i]]))
     return graph.relationships.map(edge => wire(positions.get(key(edge.source))!, positions.get(key(edge.target))!, points))
   }, [graph, points])
-  const overview = () => fit(points, stage.current!.clientWidth, stage.current!.clientHeight)
+  function overview() {
+    const { clientWidth, clientHeight } = stage.current!
+    return fit(points, clientWidth, clientHeight)
+  }
+
+  function arrange() {
+    const { clientWidth, clientHeight } = stage.current!
+    if (!clientWidth || !clientHeight) return
+    const places = layout(graph.nodes.length, clientWidth < 610)
+    arranged.current = false
+    setPoints(places)
+    setView(fit(places, clientWidth, clientHeight))
+  }
 
   useLayoutEffect(() => {
     const element = stage.current!
+    let previousWidth = 0
     const observer = new ResizeObserver(() => {
-      const initial = fit(layout(graph.nodes.length), element.clientWidth, element.clientHeight)
-      setView(initial.scale < .69 ? { x: 0, y: 0, scale: .85 } : initial)
+      if (!element.clientWidth || element.clientWidth === previousWidth) return
+      previousWidth = element.clientWidth
+      if (!arranged.current) arrange()
     })
     observer.observe(element)
     return () => observer.disconnect()
   }, [graph.nodes.length])
+
+  usePinch(({ first, origin: [x, y], offset: [scale], memo }) => {
+    const rect = stage.current!.getBoundingClientRect()
+    const focus = { x: x - rect.x - rect.width / 2, y: y - rect.y - rect.height / 2 }
+    if (first) {
+      end()
+      dragged.current = true
+    }
+    const start: { view: Camera; at: Point } = first ? { view, at: focus } : memo
+    const camera = zoom(start.view, scale / start.view.scale, start.at)
+    setView({ ...camera, x: camera.x + focus.x - start.at.x, y: camera.y + focus.y - start.at.y })
+    return start
+  }, {
+    target: stage, from: () => [view.scale, 0], pinchOnWheel: false,
+    scaleBounds: { min: .06, max: 2 },
+  })
 
   useEffect(() => {
     const element = stage.current!
@@ -55,6 +88,7 @@ export function Board({ graph, active, select }: {
 
   function panStart(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || !event.isPrimary) return
+    dragged.current = false
     const node = (event.target as Element).closest<HTMLElement>('[data-index]')
     const index = Number(node?.dataset.index ?? -1)
     drag.current = {
@@ -71,6 +105,8 @@ export function Board({ graph, active, select }: {
     if (!current || current.pointer !== event.pointerId) return
     const dx = event.clientX - current.start.x
     const dy = event.clientY - current.start.y
+    if (!dragged.current && dx ** 2 + dy ** 2 < 16) return
+    dragged.current = true
     if (current.index < 0) setView({ ...view, x: current.origin.x + dx, y: current.origin.y + dy })
     else move(current.index, { x: current.origin.x + dx / view.scale, y: current.origin.y + dy / view.scale })
   }
@@ -81,6 +117,7 @@ export function Board({ graph, active, select }: {
   }
 
   function move(index: number, position: Point) {
+    arranged.current = true
     setPoints(list => list.map((p, i) => index === i ? position : p))
   }
 
@@ -116,11 +153,7 @@ export function Board({ graph, active, select }: {
       <span>{Math.round(view.scale * 100)}%</span>
       <IconButton icon="plus" label="Приблизить" onClick={() => setView(zoom(view, 1.25))} />
       <IconButton icon="fit" label="Показать весь граф" onClick={() => setView(overview())} />
-      <IconButton icon="retry" label="Восстановить расположение" onClick={() => {
-        const points = layout(graph.nodes.length)
-        setPoints(points)
-        setView(fit(points, stage.current!.clientWidth, stage.current!.clientHeight))
-      }} />
+      <IconButton icon="retry" label="Восстановить расположение" onClick={arrange} />
     </div>
     <div ref={stage} role="group" tabIndex={0} aria-label="Граф связей. Стрелки перемещают поле, Shift и стрелки — выбранный объект."
       className={'stage' + (moving ? ' moving' : '')}
@@ -140,7 +173,11 @@ export function Board({ graph, active, select }: {
           className={'node ' + node.ref.type} style={{
             width: nodeWidth, height: nodeHeight, left: points[index].x, top: points[index].y,
           }} aria-pressed={node === active} title={node.label}
-          onClick={() => { select(node); focus(index) }}
+          onClick={event => {
+            if (dragged.current && event.detail) return
+            select(node)
+            focus(index)
+          }}
           onFocus={event => { if (event.target.matches(':focus-visible')) focus(index) }}>
           <Icon name={icons[node.ref.type]} size={20} />
           <span><small>{nodeTypes[node.ref.type]}</small><b>{node.label}</b></span>

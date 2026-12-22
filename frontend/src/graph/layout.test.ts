@@ -21,6 +21,45 @@ describe('Граф дела', () => {
     }
   })
 
+  it.each([320, 360, 375, 414])('на экране %d px вписывает дело с семью объектами и сохраняет размер кнопок', width => {
+    const points = layout(7, true)
+    const boardWidth = width - 40
+    const { x, y, scale } = fit(points, boardWidth, 360)
+    if (width >= 360) expect(scale * nodeHeight).toBeGreaterThanOrEqual(44)
+    for (const point of points) {
+      expect(Math.abs(x + point.x * scale) + nodeWidth * scale / 2).toBeLessThan(boardWidth / 2)
+      expect(Math.abs(y + point.y * scale) + nodeHeight * scale / 2).toBeLessThan(180)
+    }
+  })
+
+  it('оставляет внутри рамки линии, обходящие узлы по краям', () => {
+    const points = layout(7, true)
+    const { x, y, scale } = fit(points, 335, 430)
+    for (const from of points) {
+      for (const to of points) {
+        if (from === to) continue
+        const route = wire(from, to, points).slice(1).split('L')
+        for (const point of route) {
+          const [px, py] = point.split(' ').map(Number)
+          expect(Math.abs(x + px * scale)).toBeLessThan(335 / 2 - 3)
+          expect(Math.abs(y + py * scale)).toBeLessThan(430 / 2 - 3)
+        }
+      }
+    }
+  })
+
+  it('раскладывает объекты в узкой области без пересечений', () => {
+    for (let count = 1; count <= 15; count++) {
+      const points = layout(count, true)
+      expect(points.length).toBe(count)
+      for (const [i, a] of points.entries()) {
+        for (const b of points.slice(i + 1)) {
+          expect(Math.abs(a.x - b.x) >= nodeWidth || Math.abs(a.y - b.y) >= nodeHeight).toBe(true)
+        }
+      }
+    }
+  })
+
   it('при масштабировании удерживает точку под курсором', () => {
     const view = { x: 40, y: -10, scale: 0.5 }
     const pointer = { x: 70, y: 100 }

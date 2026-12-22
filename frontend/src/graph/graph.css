@@ -1,13 +1,23 @@
+.graph-heading, .graph-tools, .graph-search, .graph-pages { display: flex; align-items: center; gap: 12px }
+.graph-heading, .graph-tools, .graph-pages { justify-content: space-between; flex-wrap: wrap; margin-bottom: 18px }
+.more-actions { display: none }
+.graph-tools .tabs { margin-right: auto }
+.graph-search { flex: 1 1 380px; max-width: 600px }
+.graph-search .search { flex: 1; min-width: 0 }
+.graph-search select { width: auto; font-size: 14px }
+.graph-pages { font-size: 14px }
 .diagram { overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) auto }
 .board { display: contents }
 .stage {
   grid-area: 1 / 1 / 2 / -1;
-  border-bottom: 1px solid var(--line);
-  height: clamp(410px, 48vh, 610px);
+  border: 2px solid;
+  border-color: var(--sunken);
+  height: clamp(370px, 49dvh, 620px);
+  background-color: var(--card);
   overflow: clip;
   position: relative;
-  background-image: linear-gradient(to right, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px);
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--line) 32%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--line) 32%, transparent) 1px, transparent 1px);
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -16,12 +26,15 @@
 .stage.moving, .stage.moving .node { cursor: grabbing }
 .board-controls {
   grid-area: 2 / 2;
-  padding: 3px 8px;
+  padding: 6px;
+  gap: 4px;
   display: flex;
   align-items: center;
   font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
+.board-controls button { border: 2px solid; border-color: var(--raised); background: var(--paper) }
+.board-controls button:active { border-color: var(--sunken) }
 .board-controls span { width: 41px; text-align: center }
 .plane { position: absolute; top: 50%; left: 50%; width: 0; height: 0 }
 .wires { pointer-events: none; position: absolute; inset: 0; overflow: visible }
@@ -31,11 +44,10 @@
 .node {
   position: absolute;
   transform: translate(-50%, -50%);
-  gap: 12px;
-  padding: 8px 12px;
+  gap: 10px;
+  padding: 6px 10px;
   text-align: left;
   justify-content: flex-start;
-  box-shadow: 0 2px 3px #12284911;
   touch-action: none;
   cursor: grab;
 }
@@ -46,10 +58,14 @@
 .node.PERSON svg, .node.INTERVIEW svg { color: var(--warn) }
 .node.LOCATION svg { color: var(--good) }
 .node.HYPOTHESIS svg { color: var(--danger) }
-.node.CASE { background: var(--bar); border-color: var(--bar); color: #fff }
-.node.CASE:hover { background: #244575 }
-.node.CASE svg, .node.CASE small { color: var(--gold) }
-.node[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent); z-index: 1 }
+.node.CASE, .node[aria-pressed=true] {
+  background: var(--bar);
+  color: white;
+  border-color: var(--sunken);
+  box-shadow: var(--well);
+}
+.node:is(.CASE, [aria-pressed=true]) :is(small, svg) { color: #fff }
+.node[aria-pressed=true] { outline: 1px dotted currentColor; outline-offset: -5px; z-index: 1 }
 .node:is(:hover, :focus-visible) { z-index: 2 }
 .legend { grid-area: 2 / 1; display: flex; padding: 12px 18px; gap: 10px 24px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--subtle) }
 .legend span:first-child { margin-right: auto }
@@ -73,11 +89,30 @@
 .fact-option + .fact-option { border-top: 1px solid var(--line) }
 .fact-option select { width: 178px; flex: none; font-size: 14px }
 .conflict { padding: 16px; background: var(--warn-bg); color: var(--warn) }
-@media (max-width: 640px) {
-  .node-actions { width: 100% }
-  .node-actions button { padding-inline: 8px; font-size: 13px; flex: 1 1 120px }
+@media (max-width: 970px) {
+  .more-actions { display: inline-flex }
+  .more-actions[aria-expanded=false] + .actions { display: none }
+  .more-actions[aria-expanded=true] svg { transform: rotate(180deg) }
+  .graph-heading .actions { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr }
+  .graph-heading .actions button:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .graph-search { max-width: none }
+}
+@media (max-width: 700px) {
+  .graph-tools, .graph-heading { gap: 8px; margin-bottom: 10px }
+  .graph-tools .tabs { width: 100%; flex-wrap: nowrap; gap: 6px }
+  .graph-tools .tabs button { flex: 1 0 auto; padding-inline: 6px; font-size: 13px }
+  .more-actions { padding-inline: 12px }
+  .graph-search { gap: 6px }
+  .graph-search select { width: 43%; font-size: 13px; padding-left: 8px; padding-right: 38px }
+  .graph-search .search input { padding-inline: 10px 24px; font-size: 14px }
+  .graph-search .search > svg { display: none }
+  .graph-search .search input:not(:placeholder-shown) { padding-right: 42px }
+  .stage .node { justify-content: center; text-align: center; padding-inline: 7px }
+  .stage .node > svg { display: none }
+  .stage .node small { font-size: 14px }
+  .stage .node b { font-size: 17px; line-height: 1.17 }
   .board-controls { grid-area: 2 / 1 / 3 / -1; justify-self: center }
-  .stage { height: min(62dvh, 480px) }
+  .stage { height: clamp(360px, 52dvh, 480px) }
   .legend { grid-area: 3 / 1 / 4 / -1; padding: 2px 12px 10px; text-align: center; justify-content: center }
   .legend span:first-child { width: 100% }
   .fact-option { align-items: stretch; flex-direction: column; gap: 6px }
