@@ -1,0 +1,135 @@
+name: casebook
+
+services:
+  setup:
+    image: eclipse-temurin:17-jre-alpine
+    profiles: [tools]
+    entrypoint: ["/bin/sh", "/setup.sh"]
+    volumes:
+      - ./ops/setup.sh:/setup.sh:ro
+      - ${DIMS_CONFIG_DIR:-./.local}:/config
+    network_mode: none
+
+  db:
+    image: postgres:${POSTGRES_MAJOR:-16}-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --auth-host=scram-sha-256
+    secrets:
+      - postgres_password
+      - database_password
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./ops/init-db.sh:/docker-entrypoint-initdb.d/10-casebook.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U casebook -d casebook"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    networks: [database]
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 45s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=1g
+    ports:
+      - "127.0.0.1:${DIMS_HTTPS_PORT:-8443}:8443"
+    networks: [web, database]
+    secrets:
+      - source: database_password
+        target: spring.datasource.password
+      - source: admin_password
+        target: dims.admin-password
+      - source: jwt_key
+        target: dims.jwt-key
+      - source: tls_password
+        target: server.ssl.key-store-password
+      - source: keystore
+        target: server.p12
+      - source: certificate
+        target: server.crt
+    volumes:
+      - files:/var/dims
+      - logs:/var/log/dims
+    healthcheck:
+      test: ["CMD", "curl", "--silent", "--show-error", "--fail", "--cacert", "/run/secrets/server.crt", "https://localhost:8443/actuator/health"]
+      start_period: 45s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  backup:
+    build:
+      context: ./ops/backup
+      args:
+        POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    secrets: [database_password]
+    volumes:
+      - files:/var/dims:ro
+      - backups:/var/backups/dims
+    healthcheck:
+      test: ["CMD-SHELL", "find /var/backups/dims -maxdepth 2 -type f -name SHA256SUMS -mmin -1440 | grep -Eq '/[0-9]{8}T[0-9]{6}Z/SHA256SUMS$'"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    networks: [database]
+
+  restore:
+    profiles: [tools]
+    build:
+      context: ./ops/backup
+      args:
+        POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}
+    depends_on:
+      db:
+        condition: service_healthy
+    user: "10001:10001"
+    entrypoint: ["/usr/local/bin/restore"]
+    secrets: [database_password]
+    volumes:
+      - files:/var/dims
+      - backups:/var/backups/dims:ro
+    networks: [database]
+
+networks:
+  web:
+  database:
+    internal: true
+
+volumes:
+  postgres:
+  files:
+  logs:
+  backups:
+
+secrets:
+  postgres_password:
+    file: ${DIMS_CONFIG_DIR:-./.local}/postgres.password
+  database_password:
+    file: ${DIMS_CONFIG_DIR:-./.local}/database.password
+  admin_password:
+    file: ${DIMS_CONFIG_DIR:-./.local}/admin.password
+  jwt_key:
+    file: ${DIMS_CONFIG_DIR:-./.local}/jwt.key
+  tls_password:
+    file: ${DIMS_CONFIG_DIR:-./.local}/tls.password
+  keystore:
+    file: ${DIMS_CONFIG_DIR:-./.local}/server.p12
+  certificate:
+    file: ${DIMS_CONFIG_DIR:-./.local}/server.crt

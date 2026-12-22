@@ -1,2 +1,6 @@
 /backend/** text=auto eol=lf
 /frontend/** text=auto eol=lf
+/ops/** text=auto eol=lf
+/tests/** text=auto eol=lf
+/Dockerfile text eol=lf
+/compose.yaml text eol=lf

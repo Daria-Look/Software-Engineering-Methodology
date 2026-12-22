@@ -1,5 +1,7 @@
 package ru.casebook.dims.notification;
 
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -46,6 +48,13 @@ class NotificationStream {
     @Scheduled(fixedDelay = 25000)
     void keepAlive() {
         clients.keySet().forEach(emitter -> send(emitter, "heartbeat"));
+    }
+
+    @EventListener(ContextClosedEvent.class)
+    void disconnect() {
+        clients.keySet().forEach(emitter -> {
+            if (clients.remove(emitter) != null) emitter.complete();
+        });
     }
 
     private void send(SseEmitter emitter, String event) {

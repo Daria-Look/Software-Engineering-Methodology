@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+umask 077
+
+export PGPASSWORD="$(cat /run/secrets/database_password)"
+root=/var/backups/dims
+name=$(date -u +%Y%m%dT%H%M%SZ)
+test ! -e "$root/$name"
+stage=$(mktemp -d "$root/.partial-XXXXXX")
+cd "$stage"
+discard() {
+    rm -f db.tmp db.dump files.list files.sha256 files.tar.gz SHA256SUMS
+    rmdir "$stage"
+}
+trap discard EXIT
+trap 'exit 1' INT TERM
+
+# Use the same committed rows for the dump and the list of immutable objects.
+psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
+begin isolation level repeatable read read only;
+select pg_export_snapshot() as snapshot \gset
+\setenv SNAPSHOT :snapshot
+\! pg_dump -Fc --snapshot="$SNAPSHOT" --no-owner --file=db.tmp && mv db.tmp db.dump
+\copy (select storage_path from attachments order by storage_path) to 'files.list'
+\copy (select sha256 || '  ' || storage_path from attachments order by storage_path) to 'files.sha256'
+commit;
+SQL
+test -s db.dump
+pg_restore --list db.dump > /dev/null
+if grep -Ev '^(uploads|reports)/[a-f0-9-]{36}$' files.list; then
+    echo "Unexpected attachment path" >&2
+    exit 1
+fi
+if [ -s files.list ]; then
+    (cd /var/dims && sha256sum -c "$stage/files.sha256" > /dev/null)
+    tar -czf files.tar.gz -C /var/dims -T "$stage/files.list"
+else
+    mkdir empty
+    tar -czf files.tar.gz -C empty .
+    rmdir empty
+fi
+sha256sum db.dump files.list files.sha256 files.tar.gz > SHA256SUMS
+mv -T "$stage" "$root/$name"
+trap - EXIT
+echo "$name"

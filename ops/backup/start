@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+su-exec dims /usr/local/bin/backup
+exec crond -f -c /etc/dims/cron -l 6 -L /dev/stdout
