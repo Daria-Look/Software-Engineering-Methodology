@@ -82,7 +82,7 @@ export function CaseOverview({ file, reload }: Props) {
   ]
   if (user.role === 'DETECTIVE') tiles.push(['graph', 'graph', 'Гипотезы и связи', 'Граф дела и версии следствия'])
   if (user.role === 'INSPECTOR' && closed) tiles.push(['hypotheses', 'graph', 'Гипотезы', 'Версии следствия'])
-  if (manage) tiles.push(['reports', 'document', 'Итоговый отчёт', closed ? 'Утверждённые отчёты' : 'Сформировать и утвердить'])
+  if (manage) tiles.push(['reports', 'document', 'Итоговый отчёт', 'Сформировать и утвердить'])
 
   return <>
     <div className="page-title">

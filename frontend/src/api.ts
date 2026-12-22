@@ -113,9 +113,13 @@ export function upload<T>(path: string, method: 'PUT' | 'POST', body: unknown, f
   })
 }
 
-export async function download(path: string, name: string) {
+export async function fetchFile(path: string) {
   const response = await request(path, { signal: AbortSignal.timeout(90000) })
-  const url = URL.createObjectURL(await response.blob())
+  return response.blob()
+}
+
+export async function download(path: string, name: string) {
+  const url = URL.createObjectURL(await fetchFile(path))
   const link = document.createElement('a')
   link.download = name
   link.href = url

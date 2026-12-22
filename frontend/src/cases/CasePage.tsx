@@ -3,6 +3,7 @@ import { GraphPage } from '../graph/GraphPage'
 import { useSession } from '../session'
 import { useLoad, useTitle } from '../hooks'
 import { MaterialsPage } from '../materials/MaterialsPage'
+import { Reports } from '../reports/Reports'
 import type { CaseDetail } from '../model'
 import { Breadcrumb, Empty, Wait } from '../ui/common'
 import { CaseOverview } from './CaseOverview'
@@ -33,6 +34,7 @@ export function CasePage({ id, section, selected, target }: Route) {
       section === 'tasks' ? <Tasks file={file} selected={selected} /> :
       section === 'labs' ? <Labs file={file} selected={selected} evidenceId={target} /> :
       section === 'materials' ? <MaterialsPage file={file} section={selected} selected={target} /> :
+      section === 'reports' && user.role !== 'ASSISTANT' ? <Reports file={file} /> :
       (section === 'graph' || section === 'hypotheses') && (user.role === 'DETECTIVE' ||
         section === 'hypotheses' && file.summary.status === 'CLOSED' && user.role === 'INSPECTOR') ?
         <GraphPage file={file} theories={section === 'hypotheses'} target={Number(selected)} /> :
