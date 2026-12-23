@@ -20,6 +20,7 @@ set local client_min_messages = warning;
 \ir ../../backend/src/main/resources/db/migration/V6__investigation_results.sql
 \ir ../../backend/src/main/resources/db/migration/V7__detective_assessment.sql
 \ir ../../backend/src/main/resources/db/migration/V8__investigation_search.sql
+\ir ../../backend/src/main/resources/db/migration/V9__material_captions.sql
 \d :sandbox.*
 \ir fixtures.sql
 

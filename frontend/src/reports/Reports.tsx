@@ -130,7 +130,7 @@ export function Reports({ file }: { file: CaseDetail }) {
           {!state.data ? <Wait state={state} /> : !state.data.length ? <p className="muted">Отчётов пока нет.</p> :
             <div className="picker">{state.data.map(report => <button key={report.id} className="saved-report"
               disabled={action.busy} onClick={() => action.run(() => view(report))}>
-              <span>{report.file.name}<small>{dateTime(report.approvedAt)} · {byteSize(report.file.size)}</small></span>
+              <span>{report.file.name}<small>{dateTime(report.approvedAt)}, {byteSize(report.file.size)}</small></span>
               <Icon name="right" />
             </button>)}</div>}
         </div>

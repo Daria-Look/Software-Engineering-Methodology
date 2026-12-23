@@ -36,7 +36,7 @@ function ChangeStatus({ file, reload, close }: Props & { close: () => void }) {
 
   return <Modal title={closed ? 'Возобновить расследование?' : 'Закрыть дело?'} close={close} locked={action.busy}>
     <div className="dialog-content stack">
-      <strong>№ {summary.number} · {summary.title}</strong>
+      <strong>№ {summary.number} «{summary.title}»</strong>
       {closed ? <p>Участники снова смогут редактировать материалы и выполнять задачи.</p> :
         <p>Материалы дела останутся доступны для чтения. Чтобы внести изменения, придётся возобновить расследование.</p>}
       {!closed && tasks + labs > 0 && <>
@@ -129,7 +129,8 @@ export function CaseOverview({ file, reload }: Props) {
         {file.members.map(person => <div key={person.id} className="identity">
           <Avatar name={person.fullName} />
           <div>{person.fullName}<div className="muted">{roles[person.role]}
-            {row.responsible.id === person.id && ' · Ответственный'}{!person.active && ' · Доступ закрыт'}
+            {row.responsible.id === person.id && ' (ответственный за дело)'}
+            {!person.active && <div className="danger">Доступ закрыт</div>}
           </div></div>
         </div>)}
         {!closed && user.role === 'DETECTIVE' && row.responsible.id === user.id &&

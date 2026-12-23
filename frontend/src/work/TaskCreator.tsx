@@ -10,7 +10,7 @@ import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
 
 export function Assignees({ file, except }: { file: CaseDetail; except?: number }) {
   return file.members.filter(m => m.active && m.id !== except && ['AGENT', 'ASSISTANT'].includes(m.role))
-    .map(person => <option key={person.id} value={person.id}>{person.fullName} · {roles[person.role]}</option>)
+    .map(person => <option key={person.id} value={person.id}>{person.fullName} ({roles[person.role]})</option>)
 }
 
 export function TaskCreator({ file, close }: { file: CaseDetail; close: () => void }) {
@@ -36,7 +36,7 @@ export function TaskCreator({ file, close }: { file: CaseDetail; close: () => vo
   return <Modal title="Назначить задачу" close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
       <FormBody busy={action.busy}>
-        <div className="muted">Дело № {number} · {title}</div>
+        <div className="muted">Дело № {number} «{title}»</div>
         <DraftNotice draft={draft} />
         <label>Название задачи
           <input required value={data.title} maxLength={250} onChange={event => update({ title: event.target.value })} />

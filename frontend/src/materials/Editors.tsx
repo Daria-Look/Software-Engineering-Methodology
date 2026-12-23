@@ -111,7 +111,7 @@ export function InterviewEditor({ interview, people, ...props }: Props & { inter
     <label>Опрошенный
       <select required value={data.personId || ''} onChange={event => update({ personId: Number(event.target.value) })}>
         <option value="">Выберите человека</option>
-        {people.map(p => <option key={p.id} value={p.id}>{p.fullName} · {p.roleInCase}</option>)}
+        {people.map(p => <option key={p.id} value={p.id}>{p.fullName} ({p.roleInCase})</option>)}
       </select>
     </label>
     <div className="two">

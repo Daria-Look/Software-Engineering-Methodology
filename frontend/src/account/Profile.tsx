@@ -52,7 +52,9 @@ export function Profile({ close }: { close: () => void }) {
         <div className="identity"><Avatar name={user.fullName} />{roles[user.role]}</div>
         {stale ? <div className="notice caution stack" role="alert">
           <strong>Учётная запись изменилась. Сверьте данные перед сохранением.</strong>
-          <div>{[user.fullName, user.login, user.jobTitle, user.officeAddress].filter(Boolean).join(' · ')}</div>
+          <div>{user.fullName} ({user.login})</div>
+          {user.jobTitle && <div>{user.jobTitle}</div>}
+          {user.officeAddress && <div>{user.officeAddress}</div>}
           <div className="actions">
             <button type="button" onClick={draft.discard}>Загрузить профиль</button>
             <button type="button" onClick={() => update({ version: user.version })}>Оставить мои правки</button>

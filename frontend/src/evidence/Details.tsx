@@ -56,7 +56,7 @@ export function EvidenceDetails({ item, members, caseNumber, close, edit }: {
       <details className="detail-block" onToggle={event => setHistory(event.currentTarget.open)}>
         <summary>История описания</summary>
         {history && (versions.data ? versions.data.map(entry => <div className="entry" key={entry.revision}>
-          <small>Версия {entry.revision} · {name(entry.changedBy)} · {dateTime(entry.changedAt)}</small>
+          <small>Версия {entry.revision}, {name(entry.changedBy)}, {dateTime(entry.changedAt)}</small>
           <p className="prose">{entry.description}</p>
         </div>) : <Wait state={versions} />)}
       </details>

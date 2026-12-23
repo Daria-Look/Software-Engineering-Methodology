@@ -48,14 +48,14 @@ export function LabCreator({ file, evidenceId, close, requests }: {
   return <Modal title="Запросить экспертизу" close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
       <FormBody busy={action.busy}>
-        <div className="muted">Дело № {file.summary.number} · {file.summary.title}</div>
+        <div className="muted">Дело № {file.summary.number} «{file.summary.title}»</div>
         <DraftNotice draft={draft} />
         {!state.data ? <Wait state={state} /> : !state.data.length ? <div className="notice caution">
           Сначала зарегистрируйте улику.<a className="button" href={'#' + base + '/evidence/new'}>Добавить улику</a>
         </div> : <label>Улика
           <select required value={data.evidenceId} onChange={event => { action.clear(); update({ evidenceId: event.target.value }) }}>
             <option value="">Выберите улику</option>
-            {state.data.map(item => <option key={item.id} value={item.id}>{item.inventoryNumber} · {item.title}
+            {state.data.map(item => <option key={item.id} value={item.id}>{item.inventoryNumber} «{item.title}»
               {item.status === 'UNDER_EXAMINATION' && ' (на экспертизе)'}</option>)}
           </select>
         </label>}

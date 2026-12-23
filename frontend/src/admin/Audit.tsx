@@ -47,7 +47,7 @@ function objectName(entry: AuditEntry) {
 
 function author(entry: AuditEntry) {
   if (!entry.actorId) return 'Система'
-  return [entry.actorName, '№ ' + entry.actorId].filter(Boolean).join(' · ')
+  return entry.actorName ? entry.actorName + ' (№ ' + entry.actorId + ')' : '№ ' + entry.actorId
 }
 
 export function Audit({ actor }: { actor?: string }) {

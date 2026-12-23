@@ -53,7 +53,7 @@ function Conclusion({ item, done, close }: { item: Lab; done: (result: Lab) => v
   return <Modal title="Заключение лаборатории" close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
       <FormBody busy={action.busy}>
-        <div><strong>{item.analysisType} · {item.inventoryNumber}</strong><p className="prose">{item.questions}</p></div>
+        <div><strong>{item.analysisType} ({item.inventoryNumber})</strong><p className="prose">{item.questions}</p></div>
         <DraftNotice draft={draft} />
         <Substances />
         <label>Ход исследования (необязательно)
@@ -98,7 +98,7 @@ function Assessment({ item, close, reload, done }: Props & { done: (saved: Lab) 
   return <Modal title="Заключение детектива" close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
       <FormBody busy={action.busy}>
-        <strong>{item.analysisType} · {item.inventoryNumber}</strong>
+        <strong>{item.analysisType} ({item.inventoryNumber})</strong>
         <details>
           <summary>Заключение лаборатории</summary>
           <p className="prose">{item.result?.conclusion}</p>
@@ -155,15 +155,15 @@ export function LabDetails({ item, close, reload }: Props) {
         <Status code={lab.status}>{labStates[lab.status]}</Status>
         {lab.caseClosed && <Status code="CLOSED">Дело закрыто</Status>}
       </div>
-      {analyst ? <div className="muted">Дело № {lab.caseNumber} · {lab.caseTitle}</div> :
-        <a className="case-link" href={'#/cases/' + lab.caseId}>Дело № {lab.caseNumber} · {lab.caseTitle}</a>}
+      {analyst ? <div className="muted">Дело № {lab.caseNumber} «{lab.caseTitle}»</div> :
+        <a className="case-link" href={'#/cases/' + lab.caseId}>Дело № {lab.caseNumber} «{lab.caseTitle}»</a>}
       <Facts rows={[
         ['Запрос от', dateTime(lab.createdAt)], ['Срок', dateTime(lab.deadline)],
         ['Лаборант', lab.analystName ?? 'Общая очередь'],
         ['Поручение П-' + lab.taskId, taskStates[lab.taskStatus]],
       ]} />
       <section className="detail-block">
-        <h3>{lab.inventoryNumber} · {lab.evidenceTitle}</h3>
+        <h3>{lab.inventoryNumber} «{lab.evidenceTitle}»</h3>
         <p className="prose">{lab.evidenceDescription}</p>
         <Attachments files={lab.evidenceFiles} path={id => path + '/files/' + id + '?evidence=true'} />
         {!analyst && <a className="case-link" href={'#/cases/' + lab.caseId + '/evidence/' + lab.evidenceId}>К карточке улики</a>}
@@ -171,14 +171,14 @@ export function LabDetails({ item, close, reload }: Props) {
       <section className="detail-block"><h3>Вопросы эксперту</h3><p className="prose">{lab.questions}</p></section>
       {result && <section className="detail-block">
         <h3>Заключение лаборатории</h3>
-        <small>{lab.analystName} · {dateTime(result.completedAt)}</small>
+        <small>{lab.analystName}, {dateTime(result.completedAt)}</small>
         <p className="prose">{result.conclusion}</p>
         {result.resultText && <details><summary>Ход исследования</summary><p className="prose">{result.resultText}</p></details>}
         <Attachments files={result.files} path={id => path + '/files/' + id} />
       </section>}
       {lab.assessment && <section className="detail-block">
         <h3>Заключение детектива</h3>
-        <small>{lab.assessment.authorName} · {dateTime(lab.assessment.updatedAt)}</small>
+        <small>{lab.assessment.authorName}, {dateTime(lab.assessment.updatedAt)}</small>
         <p className="prose">{lab.assessment.text}</p>
       </section>}
       <Issue error={action.error} retry={reload} />

@@ -46,7 +46,7 @@ export function Labs({ file, selected, evidenceId }: { file?: CaseDetail; select
     {!rows ? <Wait state={state} /> : !rows.length ? <Empty title={q || status || mine ? 'Запросы не найдены' : 'Запросов пока нет'} /> :
       <RecordTable items={rows} label={title} columns={['Исследование', 'Улика', 'Статус', 'Лаборант', 'Срок']}
         render={row => [
-          <RecordTitle href={path + '/' + row.id} subtitle={row.number + (file ? '' : ' · ' + row.caseTitle)}>
+          <RecordTitle href={path + '/' + row.id} subtitle={row.number + (file ? '' : ' «' + row.caseTitle + '»')}>
             {row.analysisType}</RecordTitle>,
           <span>{row.evidenceTitle}<small>{row.inventoryNumber}</small></span>,
           <Status code={row.status}>{labStates[row.status]}</Status>, row.analystName ?? 'Общая очередь',

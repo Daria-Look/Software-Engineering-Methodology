@@ -22,7 +22,7 @@ export function SceneMatches({ base, evidenceId, choose }: {
       <div>
         <a href={'#' + base + '/materials/scenes/' + scene.id}>{scene.address}</a>
         <small>{scene.byCoordinates ? 'Совпадают координаты' : 'Совпадает адрес'}
-          {scene.observedAt && ' · ' + dateTime(scene.observedAt)}</small>
+          {scene.observedAt && ', ' + dateTime(scene.observedAt)}</small>
       </div>
       <button type="button" onClick={() => choose({ type: 'LOCATION', id: scene.id })}>Связать</button>
     </div>)}

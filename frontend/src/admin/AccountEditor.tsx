@@ -43,7 +43,7 @@ export function AccountEditor({ account, cases, close, saved }: {
       <FormBody busy={action.busy}>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Права пользователя изменились. Сбросьте черновик и проверьте список дел.</div>}
-        {target ? <div className="identity"><strong>{target.fullName}</strong> · {target.login}</div> : <>
+        {target ? <div className="identity"><strong>{target.fullName}</strong> ({target.login})</div> : <>
           <label>Имя и фамилия
             <input required maxLength={250} value={data.fullName} onChange={event => update({ fullName: event.target.value })} />
           </label>

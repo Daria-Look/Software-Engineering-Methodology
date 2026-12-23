@@ -61,7 +61,7 @@ function TaskCommand({ task, file, command, close, reload, done }: Props & { com
   return <Modal title={commands[command]} close={close} locked={action.busy} wide={submission}>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
       <FormBody busy={action.busy}>
-        <strong>{task.number} · {task.title}</strong>
+        <strong>{task.number} «{task.title}»</strong>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Статус или условия задачи изменились.
           <button type="button" className="link" onClick={close}>Сверить с задачей</button>
@@ -136,7 +136,7 @@ export function TaskDetails({ task, file, close, reload }: Props) {
         <Status code={current.status}>{taskStates[current.status]}</Status>
         <PriorityMark level={current.priority} />
       </div>
-      <a className="case-link" href={'#/cases/' + current.caseId}>Дело № {current.caseNumber} · {current.caseTitle}</a>
+      <a className="case-link" href={'#/cases/' + current.caseId}>Дело № {current.caseNumber} «{current.caseTitle}»</a>
       <p className="prose">{current.description}</p>
       <Facts rows={[
         ['Исполнитель', current.assigneeName],

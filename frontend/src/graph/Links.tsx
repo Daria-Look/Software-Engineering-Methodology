@@ -47,7 +47,7 @@ export function LinkForm({ item, number, change, remove, subjects, theory }: {
   item: LinkInput; number: number; change: (input: Partial<LinkInput>) => void
   remove?: () => void; subjects: Subject[]; theory: boolean
 }) {
-  const options = subjects.map(({ ref, label }) => <option key={key(ref)} value={key(ref)}>{nodeTypes[ref.type]} · {label}</option>)
+  const options = subjects.map(({ ref, label }) => <option key={key(ref)} value={key(ref)}>{nodeTypes[ref.type]} «{label}»</option>)
   return <fieldset className="stack relation-form">
     {remove && <div className="relation-head"><h3>Связь {number}</h3>
       <IconButton icon="close" label={'Убрать связь ' + number} onClick={remove} />
@@ -104,7 +104,7 @@ export function FactPicker({ analysis, facts, change }: {
     {analysis.relationships.length > 6 && <Search label="Найти связь" value={q} onChange={search} />}
     <div className="fact-options">
       {analysis.relationships.map(edge => {
-        const label = name(edge.source) + ' · ' + edge.relationshipType + ' → ' + name(edge.target)
+        const label = '«' + name(edge.source) + '» (' + edge.relationshipType + ') «' + name(edge.target) + '»'
         if (!label.toLowerCase().includes(q.trim().toLowerCase())) return null
         return <label className="fact-option" key={edge.id}>
           <span>{label}</span>

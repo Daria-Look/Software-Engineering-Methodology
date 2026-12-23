@@ -73,7 +73,7 @@ export function MaterialSearch() {
             render={item => [
               <RecordTitle href={path(item)} subtitle={types[item.kind]}>{item.label}</RecordTitle>,
               <span>{item.caseTitle}<small>№ {item.caseNumber}</small></span>,
-              <span>{item.related && <strong>Связь · </strong>}{item.excerpt}</span>,
+              <span>{item.related && <strong>Связанный материал<br /></strong>}{item.excerpt}</span>,
             ]} />
           <div className="list-foot">
             <span>Найдено записей по запросу «{filter.q}» — {results.total}</span>

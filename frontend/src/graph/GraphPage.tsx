@@ -60,7 +60,7 @@ function NodeMap({ graph, base, analysis, select, active, connect }: {
           requestAnimationFrame(() => description.current?.scrollIntoView({ block: 'nearest' }))
         }} />
       <div className="legend">
-        <span>Показано {graph.nodes.length} из {graph.total} · {plural(graph.relationships.length, ['связь', 'связи', 'связей'])}</span>
+        <span>Показано {graph.nodes.length} из {graph.total}, {plural(graph.relationships.length, ['связь', 'связи', 'связей'])}</span>
         {membership && <span className="dashed">Входит в дело</span>}
         <span className="solid">Связь</span>
       </div>

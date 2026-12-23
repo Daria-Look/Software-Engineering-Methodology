@@ -51,7 +51,7 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
   return <Modal title={item ? 'Изменить улику ' + item.inventoryNumber : 'Новая улика'} close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
       <FormBody busy={action.busy}>
-        <div className="muted">Дело № {parent.number} · {parent.title}</div>
+        <div className="muted">Дело № {parent.number} «{parent.title}»</div>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Улику уже изменили. Сохраните нужные фрагменты перед сбросом черновика.
           <button type="button" className="link" onClick={draft.discard}>Загрузить с сервера</button>

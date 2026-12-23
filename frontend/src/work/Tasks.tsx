@@ -43,7 +43,7 @@ export function Tasks({ file, selected }: { file?: CaseDetail; selected?: string
     {!rows ? <Wait state={state} /> : !rows.length ? <Empty title={q || status || mine ? 'Задачи не найдены' : 'Задач пока нет'} /> :
       <RecordTable items={rows} label={title} columns={['Задача', 'Статус', 'Приоритет', ...(agent ? [] : ['Исполнитель']), 'Срок']}
         render={row => [
-          <RecordTitle href={path + '/' + row.id} subtitle={row.number + (file ? '' : ' · ' + row.caseTitle)}>
+          <RecordTitle href={path + '/' + row.id} subtitle={row.number + (file ? '' : ' «' + row.caseTitle + '»')}>
             {row.title}</RecordTitle>,
           <Status code={row.status}>{taskStates[row.status]}</Status>, <PriorityMark level={row.priority} />,
           ...(agent ? [] : [row.assigneeName]),
