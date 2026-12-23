@@ -7,6 +7,7 @@ import type { Interview, Participant, Scene } from '../model'
 import { useSession } from '../session'
 import { Issue, Modal } from '../ui/common'
 import { CancelEdit, DraftNotice, FormBody, LocationInput } from '../ui/fields'
+import { SuggestField } from '../ui/SuggestField'
 
 type Props = { path: string; done: (id: number) => void; close: () => void }
 
@@ -55,11 +56,9 @@ export function PersonEditor({ person, ...props }: Props & { person?: Participan
       <input required maxLength={250} value={data.fullName} onChange={event => update({ fullName: event.target.value })} />
     </label>
     <div className="two">
-      <label>Роль в деле
-        <input required maxLength={40} list="roles" value={data.roleInCase} onChange={event => update({ roleInCase: event.target.value })} />
-        <datalist id="roles">{['Свидетель', 'Потерпевший', 'Подозреваемый', 'Заявитель', 'Эксперт'].map(role =>
-          <option key={role}>{role}</option>)}</datalist>
-      </label>
+      <SuggestField label="Роль в деле" required maxLength={40} value={data.roleInCase}
+        choices={['Свидетель', 'Потерпевший', 'Подозреваемый', 'Заявитель', 'Эксперт']}
+        onChange={roleInCase => update({ roleInCase })} />
       <label>Псевдоним
         <input maxLength={120} value={data.alias} onChange={event => update({ alias: event.target.value })} />
       </label>

@@ -8,6 +8,7 @@ import type { CaseDetail, Employee, Priority } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal, Search, Wait } from '../ui/common'
 import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
+import { SuggestField } from '../ui/SuggestField'
 import { categories } from './Stamp'
 
 export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: () => void; reload?: () => void }) {
@@ -64,11 +65,8 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
               <Choices options={priorities} />
             </select>
           </label>
-          <label>Категория
-            <input list="categories" maxLength={80} value={data.category} placeholder="Другое"
-              onChange={event => update({ category: event.target.value })} />
-            <datalist id="categories">{[...categories.keys()].map(name => <option key={name}>{name}</option>)}</datalist>
-          </label>
+          <SuggestField label="Категория" choices={[...categories.keys()]} maxLength={80}
+            value={data.category} placeholder="Другое" onChange={category => update({ category })} />
           <label>Ответственный
             <select required value={data.responsibleUserId} onChange={event => update({ responsibleUserId: Number(event.target.value) })}>
               <option value="">Выберите сотрудника</option>
