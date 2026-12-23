@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, stream } from '../api'
 import { dateTime, home, query } from '../format'
 import { go, useAction, useLoad } from '../hooks'
-import type { Inbox, Notice, Role } from '../model'
+import type { Account, Inbox, Notice, Role } from '../model'
 import { useSession } from '../session'
 import { Empty, Issue, Modal, Pager, Wait } from '../ui/common'
 import { Icon } from '../ui/Icon'
@@ -17,13 +17,17 @@ function destination(item: Notice, role: Role) {
 }
 
 export function Notifications() {
-  const { user } = useSession()
+  const { user, setUser } = useSession()
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(0)
   const action = useAction()
   const state = useLoad<Inbox>('/notifications?page=' + page)
   const { data, reload } = state
+  const account = useLoad<Account>(data && data.accountVersion > user.version ? '/auth/me' : null)
   const unread = data?.unread || 0
+  useEffect(() => {
+    if (account.data && account.data.version > user.version) setUser(account.data)
+  }, [account.data, user.version, setUser])
   useEffect(() => {
     const controller = new AbortController()
     stream(controller.signal, reload)
@@ -45,11 +49,12 @@ export function Notifications() {
   return <>
     <button className="icon-button bell" aria-label={'Уведомления, непрочитанных ' + unread} title="Уведомления"
       onClick={() => { setOpen(true); setPage(0); action.clear(); reload() }}>
-      <Icon name="bell" size={21} />{unread > 0 && <span>{unread > 99 ? '99+' : unread}</span>}
+      <Icon name="bell" size={24} />{unread > 0 && <span>{unread > 99 ? '99+' : unread}</span>}
     </button>
     {open && <Modal title="Уведомления" close={() => setOpen(false)}>
       <div className="dialog-content inbox">
         <Issue error={action.error} />
+        <Issue error={account.error} retry={account.reload} />
         {!data ? <Wait state={state} /> : <>
           {unread > 0 && <button className="link" disabled={action.busy} onClick={() => action.run(() => mark())}>
             Прочитать все

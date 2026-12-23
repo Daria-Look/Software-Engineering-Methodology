@@ -53,6 +53,7 @@ export interface UserDetails { user: UserRow; jobTitle: string | null; officeAdd
 export interface AuditEntry {
   id: number
   actorId: number | null
+  actorName: string | null
   action: string
   objectType: string
   objectId: number | null
@@ -69,7 +70,7 @@ export interface Notice {
   createdAt: string
   readAt: string | null
 }
-export interface Inbox { notifications: Page<Notice>; unread: number }
+export interface Inbox { notifications: Page<Notice>; unread: number; accountVersion: number }
 
 export interface CaseOption { id: number; title: string; number: string }
 export interface CaseRow extends CaseOption {

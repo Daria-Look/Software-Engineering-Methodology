@@ -1,6 +1,9 @@
 import { EvidencePage } from '../evidence/EvidencePage'
+import { GraphPage } from '../graph/GraphPage'
+import { useSession } from '../session'
 import { useLoad, useTitle } from '../hooks'
 import { MaterialsPage } from '../materials/MaterialsPage'
+import { Reports } from '../reports/Reports'
 import type { CaseDetail } from '../model'
 import { Breadcrumb, Empty, Wait } from '../ui/common'
 import { CaseOverview } from './CaseOverview'
@@ -15,6 +18,7 @@ const sections: Record<string, string> = {
 interface Route { id: number; section?: string; selected?: string; target?: string }
 
 export function CasePage({ id, section, selected, target }: Route) {
+  const { user } = useSession()
   const path = '/cases/' + id
   const state = useLoad<CaseDetail>(path)
   const file = state.data
@@ -30,6 +34,10 @@ export function CasePage({ id, section, selected, target }: Route) {
       section === 'tasks' ? <Tasks file={file} selected={selected} /> :
       section === 'labs' ? <Labs file={file} selected={selected} evidenceId={target} /> :
       section === 'materials' ? <MaterialsPage file={file} section={selected} selected={target} /> :
+      section === 'reports' && user.role !== 'ASSISTANT' ? <Reports file={file} /> :
+      (section === 'graph' || section === 'hypotheses') && (user.role === 'DETECTIVE' ||
+        section === 'hypotheses' && file.summary.status === 'CLOSED' && user.role === 'INSPECTOR') ?
+        <GraphPage file={file} theories={section === 'hypotheses'} target={Number(selected)} /> :
       <Empty title="Раздел недоступен" />}
   </div>
 }

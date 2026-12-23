@@ -1,3 +1,5 @@
+import { Audit } from './admin/Audit'
+import { Users } from './admin/Users'
 import { CasePage } from './cases/CasePage'
 import { Investigations } from './cases/Registry'
 import { EvidencePage } from './evidence/EvidencePage'
@@ -11,6 +13,12 @@ export function Pages({ route }: { route: string }) {
   const { user } = useSession()
   const start = home(user.role)
   const [, page, id, section, selected, target] = route.split('/')
+  if (user.role === 'ADMIN' && page === 'users' && (!id || id === 'new' || /^\d+$/.test(id))) {
+    return <div className="wrap page"><Users selected={id} /></div>
+  }
+  if (user.role === 'ADMIN' && page === 'audit') {
+    return <div className="wrap page"><Audit actor={id} /></div>
+  }
   if (page === 'labs' && (start === '/cases' || start === '/labs')) {
     return <div className="wrap page"><Labs selected={id} /></div>
   }

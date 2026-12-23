@@ -7,7 +7,7 @@ import { evidenceTypes } from '../model'
 import type { CaseOption, Evidence, Priority } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal } from '../ui/common'
-import { DraftNotice, FilePicker, LocationInput } from '../ui/fields'
+import { DraftNotice, FormBody, FilePicker, LocationInput } from '../ui/fields'
 
 type Props = {
   parent: CaseOption
@@ -49,7 +49,7 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
 
   return <Modal title={item ? 'Изменить улику ' + item.inventoryNumber : 'Новая улика'} close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
-      <fieldset className="dialog-content stack" disabled={action.busy}>
+      <FormBody busy={action.busy}>
         <div className="muted">Дело № {parent.number} · {parent.title}</div>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Улику уже изменили. Сохраните нужные фрагменты перед сбросом черновика.
@@ -86,7 +86,7 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
         </div>
         <FilePicker draft={draft} progress={progress} />
         <Issue error={action.error} retry={action.issue?.status === 409 ? reload : undefined} />
-      </fieldset>
+      </FormBody>
       <div className="dialog-actions">
         <button type="button" onClick={close} disabled={action.busy}>Отмена</button>
         <button className="primary" disabled={action.busy || stale || !!draft.missing.length}>

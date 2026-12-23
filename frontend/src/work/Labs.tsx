@@ -30,7 +30,7 @@ export function Labs({ file, selected, evidenceId }: { file?: CaseDetail; select
   const close = () => go(path)
 
   return <>
-    <PageTitle title={title} overline={file ? 'Дело № ' + file.summary.number : analyst ? 'Лаборатория' : undefined}>
+    <PageTitle title={title} caption={file ? 'Дело № ' + file.summary.number : analyst ? 'Лаборатория' : undefined}>
       {canCreate && <a className="button primary" href={'#' + path + '/new'}><Icon name="plus" />Запросить экспертизу</a>}
     </PageTitle>
     <div className="toolbar">

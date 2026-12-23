@@ -19,7 +19,9 @@ class NotificationStream {
         var emitter = new SseEmitter(15 * 60_000L);
         clients.put(emitter, actor);
         emitter.onCompletion(() -> clients.remove(emitter));
-        emitter.onTimeout(() -> clients.remove(emitter));
+        emitter.onTimeout(() -> {
+            if (clients.remove(emitter) != null) emitter.complete();
+        });
         emitter.onError(error -> clients.remove(emitter));
         send(emitter, "refresh");
         return emitter;
@@ -36,9 +38,7 @@ class NotificationStream {
     void close(SessionClosed event) {
         clients.forEach((emitter, actor) -> {
             if (actor.id() == event.userId() && (event.sessionId() == null || actor.sessionId().equals(event.sessionId()))) {
-                clients.remove(emitter);
-                send(emitter, "logout");
-                emitter.complete();
+                if (clients.remove(emitter) != null) send(emitter, "logout");
             }
         });
     }
@@ -51,6 +51,7 @@ class NotificationStream {
     private void send(SseEmitter emitter, String event) {
         try {
             emitter.send(SseEmitter.event().name(event).data(1));
+            if (event.equals("logout")) emitter.complete();
         } catch (IOException | IllegalStateException disconnected) {
             clients.remove(emitter);
         }

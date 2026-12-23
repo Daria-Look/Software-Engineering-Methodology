@@ -1,9 +1,13 @@
 import { useRef, useState } from 'react'
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, ReactNode } from 'react'
 import { byteSize } from '../format'
 import { useAction } from '../hooks'
 import { IconButton, Issue } from './common'
 import { Icon } from './Icon'
+
+export function FormBody({ busy, children }: { busy: boolean; children: ReactNode }) {
+  return <div className="dialog-content"><fieldset className="stack" disabled={busy}>{children}</fieldset></div>
+}
 
 export function Password(props: InputHTMLAttributes<HTMLInputElement>) {
   const [show, setShow] = useState(false)
@@ -94,7 +98,7 @@ export function FilePicker({ draft, progress }: {
         onClick={() => { changeFiles(files.filter((_, n) => n !== i)); setError(undefined) }} />
     </div>)}
     {progress != null && files.length > 0 && <div role="status" className="upload">
-      <progress value={progress} max="100" />
+      <progress aria-label="Отправка файлов" value={progress} max="100" />
       {progress < 100 ? progress + '%' : 'Проверяем файлы…'}
     </div>}
   </div>

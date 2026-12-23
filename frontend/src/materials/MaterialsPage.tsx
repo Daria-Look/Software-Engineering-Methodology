@@ -81,7 +81,7 @@ export function MaterialsPage({ file, section, selected }: { file: CaseDetail; s
   }
 
   return <>
-    <PageTitle title="Материалы дела" overline={'Дело № ' + file.summary.number}>
+    <PageTitle title="Материалы дела" caption={'Дело № ' + file.summary.number}>
       {writable && canInterview && <a className="button primary" href={'#' + path + '/new'}><Icon name="plus" />{add[kind]}</a>}
     </PageTitle>
     <div className="toolbar">

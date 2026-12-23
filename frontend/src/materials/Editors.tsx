@@ -6,7 +6,7 @@ import { useAction } from '../hooks'
 import type { Interview, Participant, Scene } from '../model'
 import { useSession } from '../session'
 import { Issue, Modal } from '../ui/common'
-import { DraftNotice, LocationInput } from '../ui/fields'
+import { DraftNotice, FormBody, LocationInput } from '../ui/fields'
 
 type Props = { path: string; done: (id: number) => void; close: () => void }
 
@@ -29,12 +29,12 @@ function Editor({ path, title, item, draft, body, children, close, done }: Props
 
   return <Modal title={title} close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(save) }}>
-      <fieldset className="dialog-content stack" disabled={action.busy}>
+      <FormBody busy={action.busy}>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Эта запись изменилась. Сверьте данные перед сбросом черновика.</div>}
         {children}
         <Issue error={action.error} />
-      </fieldset>
+      </FormBody>
       <div className="dialog-actions">
         <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
         <button className="primary" disabled={stale || action.busy}>{action.busy ? 'Сохранение…' : 'Сохранить'}</button>

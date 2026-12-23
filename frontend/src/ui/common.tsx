@@ -10,11 +10,11 @@ import type { FileInfo, Page, Priority } from '../model'
 import { Icon } from './Icon'
 import type { IconName } from './Icon'
 
-export function IconButton({ icon, label, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  icon: IconName; label: string
+export function IconButton({ icon, label, size, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon: IconName; label: string; size?: number
 }) {
   return <button type="button" className={'icon-button ' + className} aria-label={label} title={label} {...props}>
-    <Icon name={icon} />
+    <Icon name={icon} size={size} />
   </button>
 }
 
@@ -34,7 +34,7 @@ export function Status({ code, children }: { code: string; children: ReactNode }
 }
 
 export function Brand({ href }: { href?: string }) {
-  const text = <><Icon name="logo" size={34} />Casebook Holmes</>
+  const text = <><img width="32" height="32" alt="" src="/casebook.svg" />Casebook Holmes</>
   return href ? <a className="brand" href={'#' + href}>{text}</a> : <span className="brand">{text}</span>
 }
 
@@ -43,10 +43,14 @@ export function Loading({ label = 'Загрузка…' }: { label?: string }) {
 }
 
 export function Issue({ error, retry }: { error?: Error | null; retry?: () => void }) {
+  const alert = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (error && alert.current?.closest('dialog')) alert.current.scrollIntoView({ block: 'nearest' })
+  }, [error])
   if (!error) return null
   const fields = error instanceof ApiError && error.code === 'VALIDATION'
     ? [...new Set(Object.values(error.details).map(String))] : []
-  return <div className="notice problem" role="alert">
+  return <div className="notice problem" role="alert" ref={alert}>
     <Icon name="alert" />
     <div>{error.message}{fields.map(value => <div key={value}>{value}</div>)}</div>
     {retry && <button className="link" type="button" onClick={retry}>Повторить</button>}

@@ -5,7 +5,7 @@ import { go, useAction, useLoad } from '../hooks'
 import type { CaseDetail, Evidence, Lab } from '../model'
 import { useSession } from '../session'
 import { Issue, Modal, Wait } from '../ui/common'
-import { DraftNotice } from '../ui/fields'
+import { DraftNotice, FormBody } from '../ui/fields'
 
 export function LabCreator({ file, evidenceId, close, requests }: {
   file: CaseDetail; evidenceId?: string; close: () => void; requests: Lab[]
@@ -36,7 +36,7 @@ export function LabCreator({ file, evidenceId, close, requests }: {
 
   return <Modal title="Запросить экспертизу" close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
-      <fieldset className="dialog-content stack" disabled={action.busy}>
+      <FormBody busy={action.busy}>
         <div className="muted">Дело № {file.summary.number} · {file.summary.title}</div>
         <DraftNotice draft={draft} />
         {!state.data ? <Wait state={state} /> : !state.data.length ? <div className="notice caution">
@@ -74,7 +74,7 @@ export function LabCreator({ file, evidenceId, close, requests }: {
         {!analysts.length && <div className="notice caution">К делу нужно допустить лаборанта.
           <a className="button" href={'#' + base}>К делу</a></div>}
         {!conflict && <Issue error={action.error} />}
-      </fieldset>
+      </FormBody>
       <div className="dialog-actions">
         <button type="button" onClick={close} disabled={action.busy}>Отмена</button>
         <button className="primary" disabled={action.busy || !state.data?.length || !!active || !analysts.length}>

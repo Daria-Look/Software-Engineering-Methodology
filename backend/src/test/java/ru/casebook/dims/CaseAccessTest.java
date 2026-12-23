@@ -40,6 +40,31 @@ class CaseAccessTest extends ApiTest {
         call(post("/api/auth/login"), null, Map.of("login", assistant.login(), "password", PASSWORD), 401);
         assertThat(read(user, admin).at("/user/status").asText()).isEqualTo("BLOCKED");
         assertThat(read("/api/admin/users?status=BLOCKED&q=" + assistant.login(), admin).path("total").asLong()).isOne();
+        var history = read("/api/admin/audit?actorId=" + assistant.id() + "&size=1", admin);
+        assertThat(history.at("/items/0/actorName").asText()).isEqualTo("Сотрудник " + assistant.login());
+        assertThat(history.at("/items/0/actorId").asLong()).isEqualTo(assistant.id());
+        assertThat(history.toString()).doesNotContain("passwordHash");
+    }
+
+    @Test
+    void removesCaseNotificationsFromTheInboxWhenAccessIsRevoked() throws Exception {
+        var admin = login("admin");
+        var detective = employee(admin, "DETECTIVE");
+        var assistant = employee(admin, "ASSISTANT");
+        var id = investigation(detective, assistant);
+        var before = read("/api/notifications", assistant.token());
+        assertThat(before.at("/notifications/items/0/caseId").asLong()).isEqualTo(id);
+        assertThat(before.path("unread").asLong()).isOne();
+
+        change("/api/admin/users/" + assistant.id() + "/access", admin,
+                Map.of("role", "ASSISTANT", "caseIds", List.of(), "version", 0));
+        var after = read("/api/notifications", assistant.token());
+        assertThat(after.path("accountVersion").asLong()).isOne();
+        assertThat(after.path("unread").asLong()).isOne();
+        assertThat(after.at("/notifications/total").asLong()).isOne();
+        assertThat(after.at("/notifications/items/0/type").asText()).isEqualTo("ACCESS_CHANGED");
+        call(put("/api/notifications/read"), assistant.token(), null, 204);
+        assertThat(read("/api/notifications", assistant.token()).path("unread").asLong()).isZero();
     }
 
     @Test

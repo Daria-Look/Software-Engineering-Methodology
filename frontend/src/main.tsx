@@ -4,7 +4,7 @@ import './styles/base.css'
 import './styles/app.css'
 import { api, setToken, token } from './api'
 import { Login } from './account/Login'
-import { Network } from './account/Network'
+import { Network, NetworkProvider } from './account/Network'
 import { initialTheme, Workspace } from './Workspace'
 import { home } from './format'
 import { go, useLoad } from './hooks'
@@ -64,4 +64,6 @@ function App() {
 }
 
 document.documentElement.dataset.theme = initialTheme() ? 'dark' : 'light'
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')!).render(
+  <StrictMode><NetworkProvider><App /></NetworkProvider></StrictMode>
+)

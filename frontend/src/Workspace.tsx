@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Notifications } from './account/Notifications'
 import { Profile } from './account/Profile'
-import { home } from './format'
+import { home, initials } from './format'
 import { useRoute } from './hooks'
 import { roles } from './model'
 import type { Role } from './model'
@@ -23,12 +23,10 @@ function navigation(role: Role): Link[] {
 }
 
 export function initialTheme() {
-  const system = window.matchMedia('(prefers-color-scheme: dark)').matches
   try {
-    const saved = localStorage.getItem('casebook.theme')
-    return saved ? saved === 'dark' : system
+    return localStorage.getItem('casebook.theme') === 'dark'
   } catch {
-    return system
+    return false
   }
 }
 
@@ -59,23 +57,24 @@ export function Workspace() {
         <nav className="sections" aria-label="Разделы">
           {links.map(([name, text, icon]) => <a key={name} href={'#/' + name}
             aria-current={route.split('/')[1] === name ? 'page' : undefined}>
-            <Icon name={icon} />{text}
+            <Icon name={icon} size={24} />{text}
           </a>)}
           {user.role === 'AGENT' && <button className="dock-profile" onClick={() => showProfile(true)}>
             <Icon name="user" />Профиль
           </button>}
         </nav>
         <div className="tools">
-          <IconButton icon={dark ? 'sun' : 'moon'} label={dark ? 'Светлая тема' : 'Тёмная тема'} onClick={() => setDark(!dark)} />
+          <IconButton size={24} icon={dark ? 'sun' : 'moon'} label={dark ? 'Светлая тема' : 'Тёмная тема'} onClick={() => setDark(!dark)} />
           <Notifications />
-          <button type="button" className="profile" aria-label={'Мой профиль, ' + user.fullName}
+          <button type="button" className="profile"
+            aria-label={initials(user.fullName) + ' ' + roles[user.role] + ', мой профиль, ' + user.fullName}
             onClick={() => showProfile(true)}>
-            <Avatar name={user.fullName} /><span>{roles[user.role]}</span><Icon name="down" size={16} />
+            <Avatar name={user.fullName} /> <span>{roles[user.role]}</span><Icon name="down" size={16} />
           </button>
         </div>
       </div>
     </header>
-    <main id="content" tabIndex={-1}><Pages route={route} key={route} /></main>
+    <main id="content" tabIndex={-1}><Pages route={route} key={route + ':' + user.version} /></main>
     {profile && <Profile close={() => showProfile(false)} />}
   </>
 }

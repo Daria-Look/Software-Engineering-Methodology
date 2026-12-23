@@ -7,7 +7,7 @@ import { taskStates } from '../model'
 import type { CaseDetail, Task } from '../model'
 import { useSession } from '../session'
 import { Attachments, Issue, Modal, PriorityMark, Status, Wait } from '../ui/common'
-import { DraftNotice, FilePicker, LocationInput } from '../ui/fields'
+import { DraftNotice, FormBody, FilePicker, LocationInput } from '../ui/fields'
 import { Facts } from '../ui/records'
 import { availableCommands, commands } from './commands'
 import type { Command } from './commands'
@@ -59,7 +59,7 @@ function TaskCommand({ task, file, command, close, reload, done }: Props & { com
 
   return <Modal title={commands[command]} close={close} locked={action.busy} wide={submission}>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
-      <fieldset className="dialog-content stack" disabled={action.busy}>
+      <FormBody busy={action.busy}>
         <strong>{task.number} · {task.title}</strong>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Статус или условия задачи изменились.
@@ -88,7 +88,7 @@ function TaskCommand({ task, file, command, close, reload, done }: Props & { com
           <small>Сейчас выполняет {task.assigneeName}</small>
         </label> : <Wait state={members} />)}
         <Issue error={action.error} retry={action.issue?.status === 409 ? reload : undefined} />
-      </fieldset>
+      </FormBody>
       <div className="dialog-actions">
         <button type="button" disabled={action.busy} onClick={close}>Назад</button>
         <button className="primary" disabled={action.busy || stale || !!draft.missing.length || command === 'REASSIGN' && !parent}>
@@ -131,7 +131,7 @@ export function TaskDetails({ task, file, close, reload }: Props) {
   return <Modal title={current.title} close={close} locked={action.busy} wide>
     <div className="dialog-content stack work-details">
       <div className="work-title">
-        <span className="mono">{current.number}</span>
+        <span className="number">{current.number}</span>
         <Status code={current.status}>{taskStates[current.status]}</Status>
         <PriorityMark level={current.priority} />
       </div>

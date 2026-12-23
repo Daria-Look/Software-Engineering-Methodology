@@ -6,24 +6,25 @@ import type { CaseRow, Employee, Registry } from '../model'
 import { useSession } from '../session'
 import { Avatar, Choices, Empty, Pager, PriorityMark, Search, Status, Wait } from '../ui/common'
 import { Icon } from '../ui/Icon'
-import { categories, CaseEditor } from './CaseEditor'
+import { CaseEditor } from './CaseEditor'
+import { categories, Stamp } from './Stamp'
 import './cases.css'
 
 function CaseList({ rows }: { rows: CaseRow[] }) {
   return <table className="registry">
     <thead><tr>
-      <th>Название дела</th><th>Приоритет</th><th>Статус</th><th>Ответственный</th><th>Открыто</th><th />
+      <th>Название дела</th><th>Приоритет</th><th>Статус</th><th>Ответственный</th><th>Открыто</th><th aria-hidden="true" />
     </tr></thead>
     <tbody>{rows.map(item => <tr key={item.id}>
       <td><div className="subject">
-        <span className="stamp" title={item.category}><Icon name={categories[item.category] || 'folder'} size={25} /></span>
-        <div><a href={'#/cases/' + item.id}>{item.title}</a><small className="mono">№ {item.number}</small></div>
+        <Stamp icon={categories.get(item.category) ?? 'folder'} label={item.category} />
+        <div><a href={'#/cases/' + item.id}>{item.title}</a><small className="number">№ {item.number}</small></div>
       </div></td>
       <td><PriorityMark level={item.priority} /></td>
       <td><Status code={item.status}>{caseStates[item.status]}</Status></td>
       <td><div className="identity"><Avatar name={item.responsible.fullName} />{item.responsible.fullName}</div></td>
       <td><time>{caseDate(item.openedAt)}</time></td>
-      <td><Icon name="right" size={17} /></td>
+      <td aria-hidden="true"><Icon name="right" size={17} /></td>
     </tr>)}</tbody>
   </table>
 }
@@ -55,7 +56,6 @@ export function Investigations() {
     <div className="register-head">
       <div className="panorama" aria-hidden="true" />
       <div className="wrap">
-        {user.officeAddress && <div className="eyebrow">{user.officeAddress}</div>}
         <h1>Расследования</h1>
         {user.role !== 'ASSISTANT' && <button className="primary" onClick={() => open(true)}>
           <Icon name="plus" />Новое дело
