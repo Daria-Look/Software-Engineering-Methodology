@@ -119,7 +119,7 @@ export function CaseOverview({ file, reload }: Props) {
       {tiles.map(([target, icon, name, subtitle]) => <a key={target} className="card tile" href={href + '/' + target}>
         <Stamp icon={icon} />
         <div><strong>{name}</strong><small>{subtitle}</small></div>
-        <Icon name="right" size={18} />
+        <Icon name="right" />
       </a>)}
     </div>
     {panel === 'edit' && <CaseEditor file={file} reload={reload} close={close} />}

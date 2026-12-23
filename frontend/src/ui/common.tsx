@@ -117,7 +117,7 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
 
 export function Breadcrumb({ items }: { items: [string, string?][] }) {
   return <nav className="crumb" aria-label="Навигация по разделам">
-    {items.map(([name, path], i) => <span key={i}>{i > 0 && <Icon name="right" size={15} />}
+    {items.map(([name, path], i) => <span key={i}>{i > 0 && <Icon name="right" />}
       {path ? <a href={'#' + path}>{name}</a> : <span aria-current="page">{name}</span>}
     </span>)}
   </nav>

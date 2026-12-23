@@ -182,7 +182,7 @@ export function Board({ graph, active, membership, select }: {
             focus(index)
           }}
           onFocus={event => { if (event.target.matches(':focus-visible')) focus(index) }}>
-          <Icon name={icons[node.ref.type]} size={20} />
+          <Icon name={icons[node.ref.type]} />
           <span><small>{nodeTypes[node.ref.type]}</small><b>{node.label}</b></span>
         </button>)}
       </div>

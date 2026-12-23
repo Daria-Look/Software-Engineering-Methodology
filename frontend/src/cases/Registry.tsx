@@ -25,7 +25,7 @@ function CaseList({ rows }: { rows: CaseRow[] }) {
       <td><Status code={item.status}>{caseStates[item.status]}</Status></td>
       <td><div className="identity"><Avatar name={item.responsible.fullName} />{item.responsible.fullName}</div></td>
       <td><time>{caseDate(item.openedAt)}</time></td>
-      <td aria-hidden="true"><Icon name="right" size={17} /></td>
+      <td aria-hidden="true"><Icon name="right" /></td>
     </tr>)}</tbody>
   </table>
 }

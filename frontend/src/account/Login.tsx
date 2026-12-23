@@ -35,7 +35,7 @@ export function Login({ start, notice }: { start: (user: Account) => void; notic
         </div>
         <Issue error={action.error} />
         <button className="primary" type="submit" disabled={action.busy}>
-          {action.busy ? 'Проверяем данные…' : 'Войти'}<Icon name="right" size={17} />
+          {action.busy ? 'Проверяем данные…' : 'Войти'}<Icon name="right" />
         </button>
       </form>
     </div>
