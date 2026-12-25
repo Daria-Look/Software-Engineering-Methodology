@@ -22,7 +22,9 @@ export function Labs({ file, selected, evidenceId }: { file?: CaseDetail; select
   const analyst = user.role === 'LAB_ANALYST'
   const title = analyst ? 'Запросы на экспертизу' : 'Экспертизы'
   useTitle(title)
-  const item = selected && state.data?.find(row => row.id === Number(selected))
+  const item = selected === 'active' && file
+    ? state.data?.find(row => row.evidenceId === Number(evidenceId) && !row.result)
+    : state.data?.find(row => row.id === Number(selected))
   const term = q.trim().toLowerCase()
   const rows = state.data?.filter(row => (!status || row.status === status) && (!mine || row.analystId === user.id) &&
     [row.analysisType, row.caseNumber, row.caseTitle, row.number, row.evidenceTitle, row.inventoryNumber]
@@ -44,7 +46,7 @@ export function Labs({ file, selected, evidenceId }: { file?: CaseDetail; select
     {!rows ? <Wait state={state} /> : !rows.length ? <Empty title={q || status || mine ? 'Запросы не найдены' : 'Запросов пока нет'} /> :
       <RecordTable items={rows} label={title} columns={['Исследование', 'Улика', 'Статус', 'Лаборант', 'Срок']}
         render={row => [
-          <RecordTitle href={path + '/' + row.id} subtitle={row.number + (file ? '' : ' · ' + row.caseTitle)}>
+          <RecordTitle href={path + '/' + row.id} subtitle={row.number + (file ? '' : ' «' + row.caseTitle + '»')}>
             {row.analysisType}</RecordTitle>,
           <span>{row.evidenceTitle}<small>{row.inventoryNumber}</small></span>,
           <Status code={row.status}>{labStates[row.status]}</Status>, row.analystName ?? 'Общая очередь',
@@ -52,7 +54,7 @@ export function Labs({ file, selected, evidenceId }: { file?: CaseDetail; select
         ]} />}
     {selected === 'new' && canCreate ? file ? <LabCreator file={file} evidenceId={evidenceId} requests={state.data ?? []} close={close} /> :
       <CasePicker section="labs" close={close} /> :
-      item ? <LabDetails item={item} close={close} reload={state.reload} /> :
+      item ? <LabDetails key={item.id} item={item} close={close} reload={state.reload} /> :
       selected && state.data && <div className="notice caution">Этот запрос недоступен.
         <button className="link" onClick={close}>К списку</button>
       </div>}

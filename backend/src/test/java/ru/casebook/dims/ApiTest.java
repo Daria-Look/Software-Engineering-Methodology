@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @PostgresTest
 @Import(ApiTest.Isolation.class)
@@ -43,6 +44,7 @@ abstract class ApiTest {
         properties.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
         properties.add("spring.flyway.default-schema", () -> SCHEMA);
         properties.add("dims.admin-password", () -> PASSWORD);
+        properties.add("dims.substances-url", () -> "");
         properties.add("dims.storage-path", storage::toString);
         properties.add("dims.deadline-interval", () -> "1h");
     }
@@ -76,6 +78,10 @@ abstract class ApiTest {
                 .get("token").asText();
     }
 
+    JsonNode search(String term, Staff user) throws Exception {
+        return call(get("/api/cases/search").param("q", term), user.token(), null, 200);
+    }
+
     JsonNode read(String path, String token) throws Exception {
         return call(get(path), token, null, 200);
     }
@@ -86,6 +92,12 @@ abstract class ApiTest {
 
     JsonNode change(String path, String token, Object body) throws Exception {
         return call(put(path), token, body, 200);
+    }
+
+    byte[] download(String path, String token) throws Exception {
+        return mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
     }
 
     record Staff(long id, String token, String login) {}

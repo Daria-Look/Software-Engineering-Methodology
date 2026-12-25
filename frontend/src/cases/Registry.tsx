@@ -7,6 +7,7 @@ import { useSession } from '../session'
 import { Avatar, Choices, Empty, Pager, PriorityMark, Search, Status, Wait } from '../ui/common'
 import { Icon } from '../ui/Icon'
 import { CaseEditor } from './CaseEditor'
+import { SearchLink } from './MaterialSearch'
 import { categories, Stamp } from './Stamp'
 import './cases.css'
 
@@ -24,7 +25,7 @@ function CaseList({ rows }: { rows: CaseRow[] }) {
       <td><Status code={item.status}>{caseStates[item.status]}</Status></td>
       <td><div className="identity"><Avatar name={item.responsible.fullName} />{item.responsible.fullName}</div></td>
       <td><time>{caseDate(item.openedAt)}</time></td>
-      <td aria-hidden="true"><Icon name="right" size={17} /></td>
+      <td aria-hidden="true"><Icon name="right" /></td>
     </tr>)}</tbody>
   </table>
 }
@@ -57,9 +58,12 @@ export function Investigations() {
       <div className="panorama" aria-hidden="true" />
       <div className="wrap">
         <h1>Расследования</h1>
-        {user.role !== 'ASSISTANT' && <button className="primary" onClick={() => open(true)}>
-          <Icon name="plus" />Новое дело
-        </button>}
+        <div className="actions">
+          {user.role !== 'ASSISTANT' && <button className="primary" onClick={() => open(true)}>
+            <Icon name="plus" />Новое дело
+          </button>}
+          <SearchLink value={q} />
+        </div>
       </div>
     </div>
     <div className="wrap page">
@@ -72,7 +76,7 @@ export function Investigations() {
             </button>)}
         </div>
         <div className="search-tools">
-          <Search label="Название или номер дела" value={q} onChange={q => filter({ q })} />
+          <Search label="Название или номер дела" maxLength={250} value={q} onChange={q => filter({ q })} />
           <button aria-expanded={filters} aria-label="Фильтры" onClick={() => expand(!filters)}>
             <Icon name="filter" /><span>Фильтры</span>{filterCount || ''}
           </button>
@@ -100,8 +104,12 @@ export function Investigations() {
           <Pager page={results} onChange={page => filter({ page })} />
         </div>
       </> : q || status || filterCount || values.page ?
-        <Empty title="Дел по этим условиям нет"><button className="link" onClick={() => filter(defaults)}>
-          Очистить поиск и фильтры</button></Empty> :
+        <Empty title="Дел по этим условиям нет">
+          <div className="actions registry-options">
+            {q.trim() && <SearchLink value={q} inline />}
+            <button className="link" onClick={() => filter(defaults)}>Очистить поиск и фильтры</button>
+          </div>
+        </Empty> :
         <Empty title="Дел пока нет">{user.role === 'ASSISTANT' ?
           'Здесь появятся дела, к которым вам откроют доступ.' : 'Чтобы начать расследование, создайте дело.'}</Empty>}
     </div>

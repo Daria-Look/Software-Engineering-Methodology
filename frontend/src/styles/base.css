@@ -182,22 +182,115 @@ input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea {
   font-weight: 400;
   font-family: inherit;
 }
-select, input[list] {
+select {
   appearance: none;
   padding-right: 46px;
   background: var(--card) url('/select.svg') no-repeat right 1px center / 34px calc(100% - 2px);
   text-overflow: ellipsis;
-}
-select { cursor: pointer }
-input[list] { position: relative }
-input[list]::-webkit-calendar-picker-indicator {
-  position: absolute;
-  right: 0;
-  width: 36px;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
   cursor: pointer;
+}
+select option { background: var(--card); color: var(--ink); font: inherit }
+select:open:focus-visible, .suggest:has(.suggestions) input:focus-visible { outline: 1px dotted var(--focus); outline-offset: -4px }
+
+.suggestions {
+  position: fixed;
+  z-index: 4;
+  list-style: none;
+  padding: 1px;
+  margin: 0;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--edge);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 15px/1.35 Tahoma, Arial, sans-serif;
+  text-align: left;
+}
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select }
+  select {
+    align-items: center;
+    position: relative;
+    padding: 1px 42px 1px 12px;
+    background-image: none;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  select::picker(select) {
+    padding: 1px;
+    margin: 0;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    box-shadow: 2px 2px 0 var(--edge);
+    overscroll-behavior: contain;
+    font: inherit;
+    width: anchor-size(width);
+    min-width: 0;
+    max-height: min(45dvh, 320px);
+  }
+  select::picker-icon {
+    content: '';
+    position: absolute;
+    inset: 1px 1px 1px auto;
+    width: 34px;
+    background: url('/select.svg') center / 100% 100% no-repeat;
+  }
+  select:open::picker-icon { box-shadow: var(--well); background-position: 1px 1px }
+  select option { white-space: normal; overflow-wrap: anywhere }
+  select option::checkmark { display: none }
+}
+.suggest-toggle {
+  background: url('/select.svg') center / 100% 100% no-repeat;
+  color: var(--ink);
+}
+.suggest-toggle[aria-expanded=true] {
+  box-shadow: var(--well);
+  background-position: 1px 1px;
+}
+select option, .suggestions li {
+  padding: 4px 11px;
+  min-height: 28px;
+  cursor: pointer;
+}
+select option:checked, .suggestions [aria-selected=true] { background: #000080; color: white }
+select:has(option:is(:focus, :hover)) option:checked:not(:focus, :hover), select:has(option:hover) option:focus:not(:hover) { background: var(--card); color: var(--ink) }
+select option:is(:focus, :hover), .suggestions [aria-selected=true] {
+  background: #000080;
+  color: white;
+  outline: 1px dotted white;
+  outline-offset: -2px;
+}
+select:has(option:hover) option:focus:not(:hover) { outline: none }
+select option:disabled { color: var(--subtle); background: var(--panel); cursor: default }
+@media (pointer: coarse), (max-width: 720px) {
+  select option, .suggestions li { min-height: 44px; padding-block: 11px }
+}
+
+.suggest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  padding: 1px;
+  background: var(--card);
+  border: 1px solid;
+  border-color: var(--sunken);
+  box-shadow: var(--well);
+}
+.suggest input[type=text][role=combobox] {
+  border: none;
+  box-shadow: none;
+  min-height: 40px;
+  padding: 6px 10px;
+}
+.suggest-toggle {
+  width: 100%;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  min-height: 0;
 }
 input:is([type=date], [type=datetime-local]) { padding-block: 1px; padding-right: 1px; height: 44px }
 input:is([type=date], [type=datetime-local])::-webkit-calendar-picker-indicator {
@@ -207,6 +300,8 @@ input:is([type=date], [type=datetime-local])::-webkit-calendar-picker-indicator 
   margin: 0;
   padding: 8px;
   background-color: var(--paper);
+  background-image: url('/calendar.svg');
+  background-repeat: no-repeat;
   background-size: 16px;
   background-position: center;
   border: 1px solid;
@@ -237,9 +332,10 @@ input[type=checkbox]:checked::after {
   border-bottom: 2px solid;
 }
 @media (forced-colors: active) {
-  select, input[list], input[type=checkbox] { appearance: auto; background-image: none; box-shadow: none }
+  select, input[type=checkbox] { appearance: auto; background-image: none; box-shadow: none }
   input[type=checkbox]:checked::after { display: none }
-  input[list]::-webkit-calendar-picker-indicator { opacity: 1 }
+  .suggest-toggle { border: 1px solid ButtonText; background: ButtonFace }
+  .suggest-toggle::after { content: ""; border: 6px solid transparent; border-top-color: ButtonText }
 }
 input, progress { accent-color: var(--action) }
 .check { display: flex; flex-direction: row; align-items: center; gap: 10px; cursor: pointer; min-height: 44px; font-weight: 400 }
@@ -372,6 +468,7 @@ body:has(dialog[open]) #root > .network { display: none }
 .dialog-content > details:last-child:not([open]) { margin-block: -6px -9px }
 .dialog-content { padding: 22px var(--gap) 26px; min-height: 0; overflow-y: auto; overscroll-behavior: contain }
 .dialog-content > * { flex-shrink: 0 }
+.case-form .loading { min-height: 44px; padding-block: 0 }
 .dialog-content :focus { scroll-margin-block: 12px }
 @media (max-height: 480px) {
   dialog[open], dialog > form { display: block }
@@ -382,17 +479,24 @@ body:has(dialog[open]) #root > .network { display: none }
   .notice { flex-wrap: wrap }
   .notice .link, button.link { min-height: 44px }
   .two { grid-template-columns: minmax(0, 1fr) }
+  .suggest { grid-template-columns: minmax(0, 1fr) 44px }
+  .suggest-toggle { min-height: 44px }
   input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px }
   dialog, dialog.wide { width: 100%; max-height: 100dvh; margin: auto }
-  .dialog-actions { padding: 12px 16px max(12px, env(safe-area-inset-bottom)) }
+  .dialog-actions { gap: 10px; padding: 12px 16px max(12px, env(safe-area-inset-bottom)) }
   .dialog-heading .icon-button { min-height: 44px; width: 44px }
-  .dialog-actions { gap: 10px }
-  .dialog-actions > button:not(.link) { flex: 1 1 auto; min-width: 86px; padding-inline: 10px }
-  .dialog-actions:has(> button:nth-child(2):last-child):not(:has(.link)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .dialog-actions > :is(button:not(.link), .button) { flex: 1 1 auto; min-width: 86px; padding-inline: 10px }
+  .dialog-actions:has(> :is(button, .button):nth-child(2):last-child):not(:has(.link)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .dialog-content { padding-block: 18px }
   .search input[type="search"] { font-size: 16px }
   .actions { gap: 8px }
   .actions :is(button, .button) { padding-inline: 12px }
+}
+@media (max-width: 460px) {
+  .dialog-actions:has(.lab-short) svg { display: none }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important }

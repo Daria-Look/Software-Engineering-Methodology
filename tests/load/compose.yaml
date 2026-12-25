@@ -1,0 +1,10 @@
+services:
+  app:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/casebook_load_test
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,metrics
+  db:
+    volumes:
+      - ./tests/load/create-database.sql:/docker-entrypoint-initdb.d/20-load.sql:ro
+  backup:
+    profiles: [tools]

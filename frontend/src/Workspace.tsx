@@ -6,7 +6,7 @@ import { useRoute } from './hooks'
 import { roles } from './model'
 import type { Role } from './model'
 import { useSession } from './session'
-import { Avatar, Brand, IconButton } from './ui/common'
+import { Brand, IconButton } from './ui/common'
 import { Icon } from './ui/Icon'
 import type { IconName } from './ui/Icon'
 import { Pages } from './Pages'
@@ -57,19 +57,19 @@ export function Workspace() {
         <nav className="sections" aria-label="Разделы">
           {links.map(([name, text, icon]) => <a key={name} href={'#/' + name}
             aria-current={route.split('/')[1] === name ? 'page' : undefined}>
-            <Icon name={icon} size={24} />{text}
+            <Icon name={icon} size={16} />{text}
           </a>)}
           {user.role === 'AGENT' && <button className="dock-profile" onClick={() => showProfile(true)}>
             <Icon name="user" />Профиль
           </button>}
         </nav>
         <div className="tools">
-          <IconButton size={24} icon={dark ? 'sun' : 'moon'} label={dark ? 'Светлая тема' : 'Тёмная тема'} onClick={() => setDark(!dark)} />
+          <IconButton size={16} icon={dark ? 'sun' : 'moon'} label={dark ? 'Светлая тема' : 'Тёмная тема'} onClick={() => setDark(!dark)} />
           <Notifications />
           <button type="button" className="profile"
             aria-label={initials(user.fullName) + ' ' + roles[user.role] + ', мой профиль, ' + user.fullName}
             onClick={() => showProfile(true)}>
-            <Avatar name={user.fullName} /> <span>{roles[user.role]}</span><Icon name="down" size={16} />
+            <Icon name="user" size={32} /> <span>{roles[user.role]}</span><Icon name="down" size={16} />
           </button>
         </div>
       </div>

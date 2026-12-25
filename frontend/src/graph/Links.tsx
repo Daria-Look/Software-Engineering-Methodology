@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { detailPath } from '../format'
 import { nodeTypes } from '../model'
-import type { Analysis, Edge, Fact, FactRole, Priority, Subject } from '../model'
+import type { Analysis, Edge, Fact, FactRole, NodeRef, Priority, Subject } from '../model'
 import { Choices, IconButton, PriorityMark, Search } from '../ui/common'
 import { key, nameOf } from './layout'
 
@@ -10,13 +11,18 @@ export function percent(n: number) {
   return n.toLocaleString('ru', { style: 'percent', maximumFractionDigits: 2 })
 }
 
-export function EdgeList({ analysis, edges, facts }: { analysis: Analysis; edges: Edge[]; facts?: Fact[] }) {
+export function EdgeList({ analysis, edges, facts, base }: {
+  analysis: Analysis; edges: Edge[]; facts?: Fact[]; base?: string
+}) {
   const name = nameOf(analysis.subjects)
+  function subject(ref: NodeRef) {
+    return base ? <a href={'#' + detailPath(base, ref)}>{name(ref)}</a> : <strong>{name(ref)}</strong>
+  }
   return <ul className="relations">
     {edges.map(edge => {
       const role = facts?.find(fact => fact.relationshipId === edge.id)?.role
       return <li key={edge.id}>
-        <div><strong>{name(edge.source)}</strong> · {edge.relationshipType} → <strong>{name(edge.target)}</strong></div>
+        <div className="relation-path">{subject(edge.source)} <span>{edge.relationshipType}</span> {subject(edge.target)}</div>
         <div className="relation-meta">
           {role && <b className={role}>{roles[role]}</b>}
           <span>Уверенность {percent(edge.confidence)}</span><PriorityMark level={edge.importance} feminine />
@@ -30,15 +36,18 @@ export interface LinkInput {
   source: string; target: string; relationshipType: string; importance: Priority; confidence: string; factRole: FactRole
 }
 
-export function newLink(source = ''): LinkInput {
-  return { source, target: '', relationshipType: '', importance: 'MEDIUM', confidence: '100', factRole: 'SUPPORTS' }
+export function newLink(source = '', target = ''): LinkInput {
+  return {
+    source, target, relationshipType: target ? 'Место обнаружения' : '',
+    importance: 'MEDIUM', confidence: target ? '' : '100', factRole: 'SUPPORTS',
+  }
 }
 
 export function LinkForm({ item, number, change, remove, subjects, theory }: {
   item: LinkInput; number: number; change: (input: Partial<LinkInput>) => void
   remove?: () => void; subjects: Subject[]; theory: boolean
 }) {
-  const options = subjects.map(({ ref, label }) => <option key={key(ref)} value={key(ref)}>{nodeTypes[ref.type]} · {label}</option>)
+  const options = subjects.map(({ ref, label }) => <option key={key(ref)} value={key(ref)}>{nodeTypes[ref.type]} «{label}»</option>)
   return <fieldset className="stack relation-form">
     {remove && <div className="relation-head"><h3>Связь {number}</h3>
       <IconButton icon="close" label={'Убрать связь ' + number} onClick={remove} />
@@ -95,7 +104,7 @@ export function FactPicker({ analysis, facts, change }: {
     {analysis.relationships.length > 6 && <Search label="Найти связь" value={q} onChange={search} />}
     <div className="fact-options">
       {analysis.relationships.map(edge => {
-        const label = name(edge.source) + ' · ' + edge.relationshipType + ' → ' + name(edge.target)
+        const label = '«' + name(edge.source) + '» (' + edge.relationshipType + ') «' + name(edge.target) + '»'
         if (!label.toLowerCase().includes(q.trim().toLowerCase())) return null
         return <label className="fact-option" key={edge.id}>
           <span>{label}</span>

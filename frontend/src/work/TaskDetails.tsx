@@ -42,6 +42,7 @@ function TaskCommand({ task, file, command, close, reload, done }: Props & { com
   const stale = task.version !== data.version
 
   async function submit() {
+    if (!draft.filesReady || stale) return
     const body = {
       action: command, version: data.version,
       text: data.text.trim() || undefined, coordinates: parseCoordinates(data.coordinates),
@@ -60,7 +61,7 @@ function TaskCommand({ task, file, command, close, reload, done }: Props & { com
   return <Modal title={commands[command]} close={close} locked={action.busy} wide={submission}>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
       <FormBody busy={action.busy}>
-        <strong>{task.number} · {task.title}</strong>
+        <strong>{task.number} «{task.title}»</strong>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Статус или условия задачи изменились.
           <button type="button" className="link" onClick={close}>Сверить с задачей</button>
@@ -91,7 +92,7 @@ function TaskCommand({ task, file, command, close, reload, done }: Props & { com
       </FormBody>
       <div className="dialog-actions">
         <button type="button" disabled={action.busy} onClick={close}>Назад</button>
-        <button className="primary" disabled={action.busy || stale || !!draft.missing.length || command === 'REASSIGN' && !parent}>
+        <button className="primary" disabled={action.busy || stale || !draft.filesReady || command === 'REASSIGN' && !parent}>
           {action.busy ? 'Сохранение…' : commands[command]}
         </button>
       </div>
@@ -135,8 +136,7 @@ export function TaskDetails({ task, file, close, reload }: Props) {
         <Status code={current.status}>{taskStates[current.status]}</Status>
         <PriorityMark level={current.priority} />
       </div>
-      {user.role === 'AGENT' ? <div className="muted">Дело № {current.caseNumber} · {current.caseTitle}</div> :
-        <a className="case-link" href={'#/cases/' + current.caseId}>Дело № {current.caseNumber} · {current.caseTitle}</a>}
+      <a className="case-link" href={'#/cases/' + current.caseId}>Дело № {current.caseNumber} «{current.caseTitle}»</a>
       <p className="prose">{current.description}</p>
       <Facts rows={[
         ['Исполнитель', current.assigneeName],

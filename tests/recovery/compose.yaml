@@ -1,0 +1,11 @@
+services:
+  app:
+    image: ${DIMS_RECOVERY_SOURCE:?}-app
+  restore:
+    image: ${DIMS_RECOVERY_SOURCE:?}-restore
+  backup:
+    profiles: [tools]
+volumes:
+  backups:
+    external: true
+    name: ${DIMS_RECOVERY_SOURCE:?}_backups

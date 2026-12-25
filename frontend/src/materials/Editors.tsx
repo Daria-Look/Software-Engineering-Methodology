@@ -6,7 +6,8 @@ import { useAction } from '../hooks'
 import type { Interview, Participant, Scene } from '../model'
 import { useSession } from '../session'
 import { Issue, Modal } from '../ui/common'
-import { DraftNotice, FormBody, LocationInput } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody, LocationInput } from '../ui/fields'
+import { SuggestField } from '../ui/SuggestField'
 
 type Props = { path: string; done: (id: number) => void; close: () => void }
 
@@ -36,7 +37,7 @@ function Editor({ path, title, item, draft, body, children, close, done }: Props
         <Issue error={action.error} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={stale || action.busy}>{action.busy ? 'Сохранение…' : 'Сохранить'}</button>
       </div>
     </form>
@@ -55,11 +56,9 @@ export function PersonEditor({ person, ...props }: Props & { person?: Participan
       <input required maxLength={250} value={data.fullName} onChange={event => update({ fullName: event.target.value })} />
     </label>
     <div className="two">
-      <label>Роль в деле
-        <input required maxLength={40} list="roles" value={data.roleInCase} onChange={event => update({ roleInCase: event.target.value })} />
-        <datalist id="roles">{['Свидетель', 'Потерпевший', 'Подозреваемый', 'Заявитель', 'Эксперт'].map(role =>
-          <option key={role}>{role}</option>)}</datalist>
-      </label>
+      <SuggestField label="Роль в деле" required maxLength={40} value={data.roleInCase}
+        choices={['Свидетель', 'Потерпевший', 'Подозреваемый', 'Заявитель', 'Эксперт']}
+        onChange={roleInCase => update({ roleInCase })} />
       <label>Псевдоним
         <input maxLength={120} value={data.alias} onChange={event => update({ alias: event.target.value })} />
       </label>
@@ -101,7 +100,7 @@ export function SceneEditor({ scene, ...props }: Props & { scene?: Scene }) {
 export function InterviewEditor({ interview, people, ...props }: Props & { interview?: Interview; people: Participant[] }) {
   const draft = useDraft(props.path + '/' + (interview?.id ?? 'new'), {
     personId: interview?.personId ?? 0, interviewedAt: localInput(interview?.interviewedAt),
-    credibility: interview?.credibility == null ? '' : String(interview.credibility * 100),
+    credibility: interview?.credibility == null ? '' : String(Number((interview.credibility * 100).toFixed(2))),
     transcript: interview?.transcript ?? '', version: interview?.version,
   })
   const { data, update } = draft
@@ -111,7 +110,7 @@ export function InterviewEditor({ interview, people, ...props }: Props & { inter
     <label>Опрошенный
       <select required value={data.personId || ''} onChange={event => update({ personId: Number(event.target.value) })}>
         <option value="">Выберите человека</option>
-        {people.map(p => <option key={p.id} value={p.id}>{p.fullName} · {p.roleInCase}</option>)}
+        {people.map(p => <option key={p.id} value={p.id}>{p.fullName} ({p.roleInCase})</option>)}
       </select>
     </label>
     <div className="two">

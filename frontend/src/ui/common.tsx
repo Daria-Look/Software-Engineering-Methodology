@@ -65,10 +65,12 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   return <div className="empty"><h3>{title}</h3>{children}</div>
 }
 
-export function Search({ label, value, onChange }: { label: string; value: string; onChange: (q: string) => void }) {
+export function Search({ label, value, onChange, maxLength }: {
+  label: string; value: string; onChange: (q: string) => void; maxLength?: number
+}) {
   return <div className="search">
     <Icon name="search" />
-    <input type="search" aria-label={label} placeholder={label} value={value}
+    <input type="search" maxLength={maxLength} aria-label={label} placeholder={label} value={value}
       onChange={event => onChange(event.target.value)} />
     {value && <IconButton label="Очистить поиск" icon="close" onClick={() => onChange('')} />}
   </div>
@@ -89,7 +91,11 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const { flash } = useSession()
+  const [confirmation, setConfirmation] = useState(flash)
   const heading = useId()
+  useEffect(() => {
+    if (flash) setConfirmation(flash)
+  }, [flash])
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
@@ -98,12 +104,12 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
   return <dialog ref={ref} aria-labelledby={heading} className={wide ? 'wide' : ''}
     onCancel={event => { event.preventDefault(); if (!locked) close() }}>
     <div className="dialog-top">
-      <Network />
-      {flash && <div role="status" className="modal-success"><Icon name="check" />{flash}</div>}
       <div className="dialog-heading">
         <h2 id={heading}>{title}</h2>
         <IconButton icon="close" label="Закрыть окно" disabled={locked} onClick={close} />
       </div>
+      <Network />
+      {confirmation && <div role="status" className="modal-success"><Icon name="check" />{confirmation}</div>}
     </div>
     {children}
   </dialog>
@@ -111,7 +117,7 @@ export function Modal({ title, children, close, locked = false, wide = false }: 
 
 export function Breadcrumb({ items }: { items: [string, string?][] }) {
   return <nav className="crumb" aria-label="Навигация по разделам">
-    {items.map(([name, path], i) => <span key={i}>{i > 0 && <Icon name="right" size={15} />}
+    {items.map(([name, path], i) => <span key={i}>{i > 0 && <Icon name="right" />}
       {path ? <a href={'#' + path}>{name}</a> : <span aria-current="page">{name}</span>}
     </span>)}
   </nav>

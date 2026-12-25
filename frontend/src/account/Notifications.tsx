@@ -12,7 +12,7 @@ function destination(item: Notice, role: Role) {
   if (item.objectType === 'LAB') return '/labs/' + item.objectId
   if (item.objectType === 'LAB_TASK') return '/labs'
   if (item.objectType === 'REPORT') return '/cases/' + item.caseId + '/reports'
-  if (item.caseId && home(role) === '/cases') return '/cases/' + item.caseId
+  if (item.caseId && (home(role) === '/cases' || role === 'AGENT')) return '/cases/' + item.caseId
   return home(role)
 }
 
@@ -49,9 +49,9 @@ export function Notifications() {
   return <>
     <button className="icon-button bell" aria-label={'Уведомления, непрочитанных ' + unread} title="Уведомления"
       onClick={() => { setOpen(true); setPage(0); action.clear(); reload() }}>
-      <Icon name="bell" size={24} />{unread > 0 && <span>{unread > 99 ? '99+' : unread}</span>}
+      <Icon name="bell" />{unread > 0 && <span>{unread > 99 ? '99+' : unread}</span>}
     </button>
-    {open && <Modal title="Уведомления" close={() => setOpen(false)}>
+    {open && <Modal title="Уведомления" close={() => setOpen(false)} locked={action.busy}>
       <div className="dialog-content inbox">
         <Issue error={action.error} />
         <Issue error={account.error} retry={account.reload} />

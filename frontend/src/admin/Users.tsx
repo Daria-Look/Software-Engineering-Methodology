@@ -47,7 +47,7 @@ function UserCard({ id, close, reload }: { id?: number; close: () => void; reloa
 
   if (panel === 'block') return <Modal title="Заблокировать пользователя?" close={() => show('view')} locked={action.busy}>
     <div className="dialog-content stack">
-      <strong>{account.fullName} · {account.login}</strong>
+      <strong>{account.fullName} ({account.login})</strong>
       <p>Открытые сеансы завершатся. Пользователь больше не сможет войти. Его записи в делах и журнале сохранятся.</p>
       <Issue error={action.error} />
     </div>
@@ -69,7 +69,7 @@ function UserCard({ id, close, reload }: { id?: number; close: () => void; reloa
       {account.role !== 'ADMIN' && account.status === 'ACTIVE' && <section className="detail-block">
         <h3>Доступ к делам</h3>
         {!grants.length && <small>Допусков нет</small>}
-        {grants.map(item => <p key={item.id}>№ {item.number} · {item.title}</p>)}
+        {grants.map(item => <p key={item.id}>№ {item.number} «{item.title}»</p>)}
       </section>}
     </div>
     <div className="dialog-actions">

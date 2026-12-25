@@ -44,6 +44,7 @@ logging:
     max-history: 180
     max-file-size: 20MB
 dims:
+  substances-url: ${DIMS_SUBSTANCES_URL:}
   storage-path: ${DIMS_STORAGE_PATH:storage}
   admin-password: ${DIMS_ADMIN_PASSWORD:}
   jwt-key: ${DIMS_JWT_KEY:}

@@ -1,4 +1,4 @@
-import type { Coordinates, Role } from './model'
+import type { Coordinates, NodeRef, Role } from './model'
 
 const dates = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const times = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
@@ -57,6 +57,19 @@ export function home(role: Role) {
   if (role === 'LAB_ANALYST') return '/labs'
   if (role === 'ADMIN') return '/users'
   return '/cases'
+}
+
+export function detailPath(base: string, ref: NodeRef) {
+  switch (ref.type) {
+    case 'CASE': return base
+    case 'EVIDENCE': return base + '/evidence/' + ref.id
+    case 'PERSON': return base + '/materials/people/' + ref.id
+    case 'INTERVIEW': return base + '/materials/interviews/' + ref.id
+    case 'LOCATION': return base + '/materials/scenes/' + ref.id
+    case 'HYPOTHESIS': return base + '/hypotheses/' + ref.id
+    case 'TASK': return base + '/tasks/' + ref.id
+    case 'LAB': return base + '/labs/' + ref.id
+  }
 }
 
 export function query(path: string, params: Record<string, string | number | undefined | null>) {

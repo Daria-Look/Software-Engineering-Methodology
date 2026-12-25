@@ -57,7 +57,6 @@
 .bell { position: relative }
 .bell span { position: absolute; top: 1px; right: 0; min-width: 16px; line-height: 14px; padding-inline: 2px; background: #ad0909; border: 1px solid white; color: white; font: bold 11px/14px Arial, sans-serif }
 .profile { margin-left: 11px; gap: 10px; padding: 3px 8px 3px 16px; border-left: 1px solid #fff6; font-size: 13px }
-.profile .avatar { width: 38px; height: 38px; font-size: 12px }
 .panorama {
   pointer-events: none;
   background: url('/westminster.svg') no-repeat bottom right / contain;
@@ -109,23 +108,20 @@ body:has(dialog[open]) #root > .toast { display: none }
   .sections { gap: 18px }
   .brand { font-size: 22px; gap: 9px }
   .profile { margin-left: 0; padding: 3px; border-left: none }
-  .profile span:not(.avatar), .profile > svg { display: none }
+  .profile span, .profile > svg:last-child { display: none }
 }
 @media (max-width: 850px) {
   .mast .wrap { flex-wrap: wrap; gap: 0; min-height: 56px }
   .brand { font-size: 20px }
-  .brand img { width: 28px; height: 28px }
-  .mast .sections svg { width: 20px; height: 20px }
   .sections { order: 3; width: 100%; gap: 25px; justify-content: space-between }
   .sections a { min-height: 46px; gap: 7px; padding-inline: 0; font-size: 14px; white-space: nowrap }
   .tools { min-height: 58px; gap: 0 }
   .profile { justify-content: center; min-width: 44px; margin-right: -6px }
-  .profile .avatar { width: 32px; height: 32px }
   .crumb { margin: -10px 0 4px; flex-wrap: nowrap; gap: 6px }
   .crumb > span { gap: 5px; flex-shrink: 0 }
   .crumb > span:last-child { display: none }
   .crumb > span:nth-last-child(2) { flex-shrink: 1 }
-  .crumb a { display: block; min-width: 44px; line-height: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .crumb a { display: block; min-width: 44px; min-height: 44px; line-height: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .page { padding-block: 16px 48px }
 }
 @media (max-width: 540px) {

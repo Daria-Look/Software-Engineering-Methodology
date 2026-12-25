@@ -72,10 +72,17 @@
 .legend :is(.solid,.dashed)::before { content: ''; vertical-align: middle; display: inline-block; width: 32px; border-top: 2px solid var(--accent); margin-right: 9px }
 .legend .dashed::before { border-color: var(--border); border-style: dashed none none }
 .node-detail { margin-top: 16px }
-.node-detail .prose { max-height: 240px; overflow-y: auto }
+.node-detail .prose { max-height: 240px; overflow-y: auto; scroll-margin-bottom: var(--gap) }
 .relation-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px }
 .relation-head > div { min-width: 0 }
+.scene-matches .relation-head > div { flex: 1 1 180px; overflow-wrap: anywhere }
+.scene-matches a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center }
+.scene-matches small { display: block }
 .relations { padding: 0; list-style: none }
+.relation-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px }
+.relation-path span { display: inline-flex; align-items: center; gap: 6px }
+.relation-path span::after { content: ""; border: 5px solid transparent; border-right: 0; border-left: 6px solid currentColor }
+.relation-path a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font-weight: bold }
 .relations li { display: flex; gap: 6px 20px; flex-wrap: wrap; justify-content: space-between; font-size: 14px; align-items: center; padding-block: 14px; overflow-wrap: anywhere }
 .relations li + li { border-top: 1px solid var(--line) }
 .relations li:first-child { padding-top: 0 }
@@ -98,6 +105,9 @@
   .graph-search { max-width: none }
 }
 @media (max-width: 700px) {
+  .relation-path { flex-direction: column; align-items: flex-start }
+  .relation-path span { flex-direction: row-reverse }
+  .relation-path span::after { transform: rotate(90deg) }
   .graph-tools, .graph-heading { gap: 8px; margin-bottom: 10px }
   .graph-tools .tabs { width: 100%; flex-wrap: nowrap; gap: 6px }
   .graph-tools .tabs button { flex: 1 0 auto; padding-inline: 6px; font-size: 13px }

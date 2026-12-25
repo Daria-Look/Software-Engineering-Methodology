@@ -1,0 +1,51 @@
+#!/bin/sh
+set -eu
+umask 077
+
+if [ "$#" != 1 ] || [ "${#1}" != 16 ] || ! printf '%s\n' "$1" | grep -Eq '^[0-9]{8}T[0-9]{6}Z$'; then
+    echo "Usage: restore YYYYMMDDTHHMMSSZ" >&2
+    exit 2
+fi
+cd "/var/backups/dims/$1"
+if ! sha256sum db.dump files.list files.sha256 files.tar.gz | cmp -s - SHA256SUMS; then
+    echo "Backup checksum verification FAILED." >&2
+    exit 1
+fi
+export PGPASSWORD="$(cat /run/secrets/database_password)"
+tables() {
+    psql -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname = 'public'"
+}
+
+# Reserve the empty destination for this restore before checking the database.
+stage=/var/dims/.restore
+mkdir "$stage"
+trap 'find "$stage" -depth -delete' EXIT
+trap 'exit 1' INT TERM
+if [ "$(tables)" != 0 ] || [ -n "$(find /var/dims -mindepth 1 ! -type d -print -quit)" ] \
+    || [ -n "$(find /var/dims -mindepth 2 -print -quit)" ]; then
+    echo "Restore requires an empty database and file storage." >&2
+    exit 1
+fi
+
+tar -xzf files.tar.gz -C "$stage"
+if [ -s files.sha256 ]; then
+    (cd "$stage" && sha256sum -c /var/backups/dims/"$1"/files.sha256 > /dev/null)
+fi
+
+# Install the files first, so no committed row can refer to an uninstalled file.
+installed=
+for folder in uploads reports; do
+    if [ -d "$stage/$folder" ]; then
+        if [ -d "/var/dims/$folder" ]; then rmdir "/var/dims/$folder"; fi
+        mv "$stage/$folder" "/var/dims/$folder"
+        installed="$installed $folder"
+    fi
+done
+if ! pg_restore --single-transaction --exit-on-error --no-owner --no-acl --dbname="$PGDATABASE" db.dump; then
+    # A connection loss can leave the outcome unknown. Only undo a confirmed rollback.
+    if [ "$(tables)" = 0 ]; then
+        for folder in $installed; do mv "/var/dims/$folder" "$stage/$folder"; done
+    fi
+    exit 1
+fi
+echo "Restored $1"

@@ -5,6 +5,7 @@
 # Local settings and build outputs
 .env
 .env.local
+/.local/
 .idea/
 *.iml
 *.log

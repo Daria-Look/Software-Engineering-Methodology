@@ -1,0 +1,24 @@
+spring:
+  config:
+    import: configtree:/run/secrets/
+  web:
+    resources:
+      static-locations: file:/opt/dims/frontend/
+  datasource:
+    url: jdbc:postgresql://db:5432/casebook
+    username: casebook
+    hikari:
+      connection-timeout: 5000
+server:
+  address: 0.0.0.0
+  port: 8443
+  ssl:
+    enabled: true
+    enabled-protocols: TLSv1.3
+    key-store: file:/run/secrets/server.p12
+    key-store-type: PKCS12
+  shutdown: graceful
+dims:
+  storage-path: /var/dims
+logging:
+  file.name: /var/log/dims/casebook.log

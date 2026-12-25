@@ -33,7 +33,7 @@ function Approved({ report, content }: { report: Report; content: string }) {
 }
 
 export function Reports({ file }: { file: CaseDetail }) {
-  const { user, message } = useSession()
+  const { user } = useSession()
   const path = '/cases/' + file.summary.id + '/reports'
   const state = useLoad<Report[]>(path)
   const action = useAction()
@@ -67,7 +67,6 @@ export function Reports({ file }: { file: CaseDetail }) {
     if (!preview) return
     const report = await api<Report>(path, 'POST', { options, fingerprint: preview.fingerprint, confirmPending: pending })
     show(undefined)
-    message('Отчёт № ' + report.number + ' утверждён')
     state.reload()
     await view(report)
   }
@@ -114,7 +113,9 @@ export function Reports({ file }: { file: CaseDetail }) {
           </fieldset>
         </div> : <div className="card panel stack">
           <h2>Отчёт № {approved.report.number}</h2>
-          <p>Утверждён {dateTime(approved.report.approvedAt)}<br />{approved.report.author}</p>
+          <p className="report-approval" role="status">
+            <Icon name="check" />Утверждён {dateTime(approved.report.approvedAt)}<br />{approved.report.author}
+          </p>
           <button className="primary" disabled={action.busy} onClick={() => action.run(() =>
             download(path + '/' + approved.report.id + '/file', approved.report.file.name))}>
             <Icon name="download" />Скачать отчёт
@@ -129,7 +130,7 @@ export function Reports({ file }: { file: CaseDetail }) {
           {!state.data ? <Wait state={state} /> : !state.data.length ? <p className="muted">Отчётов пока нет.</p> :
             <div className="picker">{state.data.map(report => <button key={report.id} className="saved-report"
               disabled={action.busy} onClick={() => action.run(() => view(report))}>
-              <span>{report.file.name}<small>{dateTime(report.approvedAt)} · {byteSize(report.file.size)}</small></span>
+              <span>{report.file.name}<small>{dateTime(report.approvedAt)}, {byteSize(report.file.size)}</small></span>
               <Icon name="right" />
             </button>)}</div>}
         </div>

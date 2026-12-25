@@ -1,6 +1,7 @@
 package ru.casebook.dims.report;
 
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import ru.casebook.dims.api.ApiException;
 import ru.casebook.dims.auth.Actor;
 import ru.casebook.dims.auth.Role;
@@ -50,7 +51,8 @@ class ReportBuilder {
     private record Event(Instant when, String heading, String body) {}
 
     ReportDocument build(Actor actor, CaseFile file, Options options) {
-        if (file.title().isBlank() || file.description().isBlank() || file.openedAt() == null || file.priority() == null) {
+        if (!StringUtils.hasText(file.title()) || !StringUtils.hasText(file.description()) || file.openedAt() == null
+                || file.priority() == null || file.status() == null || file.responsibleUserId() <= 0) {
             throw ApiException.invalid("Перед составлением отчёта заполните обязательные поля дела");
         }
         var context = materials.load(actor, file.id());
@@ -99,11 +101,17 @@ class ReportBuilder {
             if (finding == null) {
                 pending.add(request.number());
             } else {
-                result = finding.conclusion() + (finding.resultText().isBlank() ? "" : "\n" + finding.resultText());
+                result = "Лаборант — " + access.user(finding.analystId()).fullName() + "\n" + finding.conclusion()
+                        + (finding.resultText().isBlank() ? "" : "\n" + finding.resultText());
             }
             events.add(new Event(finding == null ? request.createdAt() : finding.completedAt(), "Экспертизы",
                     request.number() + ". " + request.analysisType() + " по улике " + request.evidence().inventoryNumber()
                             + "\n" + request.questions() + "\n" + result));
+            if (request.assessedBy() != null) {
+                var author = access.user(request.assessedBy()).fullName();
+                events.add(new Event(request.assessedAt(), "Заключения детектива",
+                        request.number() + ". " + author + "\n" + request.assessment()));
+            }
         }
         for (var task : tasks.findByCaseIdOrderById(file.id())) {
             if (!task.reviewRequired() || task.submittedAt() == null) continue;
@@ -114,10 +122,8 @@ class ReportBuilder {
         if (items.isEmpty()) sections.add(new Section("Улики", List.of("Улики не зарегистрированы")));
         if (requests.isEmpty()) sections.add(new Section("Экспертизы", List.of("Запросов нет")));
         var theories = actor.role() == Role.DETECTIVE || file.closed()
-                ? graph.analysis(actor, file.id()).hypotheses() : List.<Graph.Theory>of();
-        if (!theories.isEmpty()) {
-            sections.add(new Section("Гипотезы", theories.stream().map(this::hypothesisText).toList()));
-        }
+                ? describeHypotheses(graph.analysis(actor, file.id())) : List.<String>of();
+        if (!theories.isEmpty()) sections.add(new Section("Гипотезы", theories));
         return ReportDocument.create("Итоговый отчёт по делу № " + file.number(), options, sections, pending, !theories.isEmpty());
     }
 
@@ -127,6 +133,27 @@ class ReportBuilder {
             where += " (" + evidence.coordinates().latitude() + ", " + evidence.coordinates().longitude() + ")";
         }
         return evidence.inventoryNumber() + ". " + evidence.title() + "\n" + where + "\n" + evidence.description();
+    }
+
+    private List<String> describeHypotheses(Graph.Analysis analysis) {
+        if (analysis.hypotheses().isEmpty()) return List.of();
+        var names = analysis.subjects().stream().collect(Collectors.toMap(Graph.Subject::ref, Graph.Subject::label));
+        var edges = analysis.relationships().stream().collect(Collectors.toMap(Graph.Edge::id, Function.identity()));
+        var descriptions = new ArrayList<String>();
+        for (var hypothesis : analysis.hypotheses()) {
+            var text = new StringBuilder(hypothesisText(hypothesis));
+            for (var fact : hypothesis.facts()) {
+                var link = edges.get(fact.relationshipId());
+                if (link == null || !names.containsKey(link.source()) || !names.containsKey(link.target())) {
+                    throw ApiException.conflict("Состав связей изменился. Обновите предпросмотр.");
+                }
+                text.append(fact.role() == Graph.FactRole.SUPPORTS ? "\nПодтверждает — " : "\nОпровергает — ")
+                        .append(names.get(link.source())).append(" (").append(link.relationshipType())
+                        .append(") → ").append(names.get(link.target()));
+            }
+            descriptions.add(text.toString());
+        }
+        return descriptions;
     }
 
     private String hypothesisText(Graph.Theory hypothesis) {

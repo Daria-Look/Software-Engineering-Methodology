@@ -1,0 +1,16 @@
+*
+!backend
+backend/*
+!backend/pom.xml
+!backend/src
+!frontend
+frontend/*
+!frontend/index.html
+!frontend/package*.json
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/public
+!frontend/src
+!ops
+ops/*
+!ops/application-container.yml

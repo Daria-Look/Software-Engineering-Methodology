@@ -6,7 +6,7 @@ import { roles } from '../model'
 import type { CaseOption, Role, UserDetails } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal, Search } from '../ui/common'
-import { DraftNotice, FormBody, Password } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody, Password } from '../ui/fields'
 
 export function AccountEditor({ account, cases, close, saved }: {
   account?: UserDetails; cases: CaseOption[]; close: () => void; saved: (next: UserDetails) => void
@@ -43,7 +43,7 @@ export function AccountEditor({ account, cases, close, saved }: {
       <FormBody busy={action.busy}>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Права пользователя изменились. Сбросьте черновик и проверьте список дел.</div>}
-        {target ? <div className="identity"><strong>{target.fullName}</strong> · {target.login}</div> : <>
+        {target ? <div className="identity"><strong>{target.fullName}</strong> ({target.login})</div> : <>
           <label>Имя и фамилия
             <input required maxLength={250} value={data.fullName} onChange={event => update({ fullName: event.target.value })} />
           </label>
@@ -86,7 +86,7 @@ export function AccountEditor({ account, cases, close, saved }: {
         <Issue error={action.error} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={action.busy || stale}>
           {action.busy ? 'Сохранение…' : target ? 'Сохранить права' : 'Добавить пользователя'}
         </button>

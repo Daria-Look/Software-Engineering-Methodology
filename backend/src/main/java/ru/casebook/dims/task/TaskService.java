@@ -1,5 +1,6 @@
 package ru.casebook.dims.task;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import ru.casebook.dims.auth.UserRepository;
 import ru.casebook.dims.cases.CaseAccess;
 import ru.casebook.dims.cases.CaseFile;
 import ru.casebook.dims.cases.CaseRepository;
+import ru.casebook.dims.cases.MaterialChanged;
 import ru.casebook.dims.files.AttachmentService;
 import ru.casebook.dims.notification.NotificationService;
 
@@ -38,10 +40,12 @@ public class TaskService {
     private final AttachmentService attachments;
     private final NotificationService notices;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     TaskService(TaskRepository tasks, CaseRepository cases, UserRepository users, CaseAccess access,
-                AttachmentService attachments, NotificationService notices, AuditService audit, Clock clock) {
+                AttachmentService attachments, NotificationService notices, AuditService audit,
+                ApplicationEventPublisher events, Clock clock) {
         this.tasks = tasks;
         this.cases = cases;
         this.users = users;
@@ -49,6 +53,7 @@ public class TaskService {
         this.attachments = attachments;
         this.notices = notices;
         this.audit = audit;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -107,6 +112,7 @@ public class TaskService {
             }
         }
         if (submission) attachments.save(TASK, id, actor.id(), files);
+        if (action == Action.ACCEPT) events.publishEvent(new MaterialChanged(caseId));
         audit.record(actor.id(), "TASK_" + action, "TASK", id,
                 Map.of("status", task.status(), "assigneeId", task.assigneeId(), "deadline", task.deadline().toString()));
         tasks.flush();

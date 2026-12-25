@@ -5,6 +5,15 @@ const root = (userId: number) => 'casebook.draft.' + userId + '.'
 const memory = new Map<string, string>()
 const attachments = new Map<string, File[]>()
 
+export function attachmentError(files: Pick<File, 'name' | 'size'>[]) {
+  if (files.length > 5) return 'За один раз можно отправить до пяти файлов.'
+  for (const file of files) {
+    if (!file.size) return file.name + ' — файл пуст'
+    if (file.size > 50 * 1024 * 1024) return file.name + ' — размер превышает 50 МБ'
+    if (!/\.(jpe?g|png|webp|pdf|docx|txt)$/i.test(file.name)) return file.name + ' — формат не поддерживается'
+  }
+}
+
 function read(key: string) {
   try {
     const raw = memory.get(key) ?? sessionStorage.getItem(key)
@@ -48,6 +57,7 @@ export function useDraft<T extends object>(name: string, initial: T) {
   const [saved] = useState<{ data: T; fileNames: string[] } | null>(() => read(key))
   const [data, setData] = useState<T>(() => saved?.data ?? initial)
   const [files, setFiles] = useState(() => attachments.get(key) ?? [])
+  const [fileError, setFileError] = useState<string>()
   const [restored, setRestored] = useState(!!saved)
   const [missing, setMissing] = useState(() => !files.length && saved?.fileNames || [])
   const current = useRef(data)
@@ -71,6 +81,9 @@ export function useDraft<T extends object>(name: string, initial: T) {
   }
 
   function changeFiles(list: File[]) {
+    const error = attachmentError(list)
+    setFileError(error)
+    if (error) return
     setFiles(list)
     attachments.set(key, list)
     const absent = missing.filter(name => !list.some(file => file.name === name))
@@ -90,8 +103,10 @@ export function useDraft<T extends object>(name: string, initial: T) {
     setRestored(false)
     setMissing([])
     setFiles([])
+    setFileError(undefined)
     setVolatile(false)
   }
 
-  return { data, update, files, changeFiles, discard, restored, volatile, missing, forgetMissing }
+  const filesReady = !fileError && missing.length === 0
+  return { data, update, files, changeFiles, discard, restored, volatile, missing, forgetMissing, fileError, filesReady }
 }

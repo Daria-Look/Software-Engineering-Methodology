@@ -39,7 +39,8 @@ function offline(status = 0) {
 }
 
 function failed(status: number, data: unknown, usedToken: string | null) {
-  if ([502, 503, 504].includes(status) || status === 500 && !data) return offline(status)
+  const body = data as { code?: string; message?: string; details?: Record<string, unknown> } | null
+  if ([500, 502, 503, 504].includes(status) && !body?.code) return offline(status)
   connected(true)
   if (status === 401 && usedToken && usedToken === bearer) {
     setToken(null)
@@ -53,7 +54,6 @@ function failed(status: number, data: unknown, usedToken: string | null) {
     409: 'Запись изменилась. Обновите данные.',
     413: 'Превышен допустимый размер файла',
   }
-  const body = data as { code?: string; message?: string; details?: Record<string, unknown> } | null
   const message = body?.code && body?.message || fallback[status] || 'Сервер не смог выполнить запрос. Повторите попытку позже.'
   return new ApiError(message, status, body?.code || 'HTTP', body?.details)
 }
@@ -141,10 +141,12 @@ export async function download(path: string, name: string) {
 export async function stream(signal: AbortSignal, refresh: () => void) {
   const session = bearer
   let delay = 1000
+  let reconnecting = false
   while (!signal.aborted && session && session === bearer) {
     try {
       const response = await request('/notifications/stream', { headers: { Accept: 'text/event-stream' }, signal })
-      if (!response.body) return
+      if (!response.body || signal.aborted || session !== bearer) return
+      if (reconnecting) window.dispatchEvent(new CustomEvent('casebook:graph'))
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
       delay = 1000
       let buffer = ''
@@ -155,6 +157,10 @@ export async function stream(signal: AbortSignal, refresh: () => void) {
         buffer = parts.pop() ?? ''
         for (const event of parts) {
           if (/^event:\s*refresh$/m.test(event)) refresh()
+          if (/^event:\s*graph$/m.test(event)) {
+            const id = /^data:\s*(\d+)$/m.exec(event)
+            if (id) window.dispatchEvent(new CustomEvent('casebook:graph', { detail: Number(id[1]) }))
+          }
           if (/^event:\s*logout$/m.test(event)) {
             if (bearer) {
               setToken(null)
@@ -167,6 +173,7 @@ export async function stream(signal: AbortSignal, refresh: () => void) {
     } catch (error) {
       if (signal.aborted || error instanceof ApiError && error.status === 401) return
     }
+    reconnecting = true
     if (!signal.aborted) await new Promise(resolve => setTimeout(resolve, delay))
     delay = Math.min(delay * 2, 30000)
   }

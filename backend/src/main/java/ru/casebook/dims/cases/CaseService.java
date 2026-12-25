@@ -57,6 +57,17 @@ class CaseService {
         return new Registry(PageResult.from(rows), counts);
     }
 
+    PageResult<SearchResult> search(Actor actor, String query, int page, int size) {
+        actor.require(DETECTIVE, INSPECTOR, ASSISTANT);
+        var request = PageResult.request(page, size);
+        var hits = cases.materials(actor.id(), query.strip(), size, request.getOffset());
+        long total = hits.get(0).getTotal();
+        if (request.getOffset() >= total) return new PageResult<>(List.of(), page, size, total);
+        var items = hits.stream().map(hit -> new SearchResult(hit.getCaseId(), hit.getCaseNumber(),
+                hit.getCaseTitle(), hit.getKind(), hit.getId(), hit.getLabel(), hit.getExcerpt(), hit.isRelated())).toList();
+        return new PageResult<>(items, page, size, total);
+    }
+
     List<Employee> owners(Actor actor) {
         actor.require(DETECTIVE, INSPECTOR, ASSISTANT);
         return cases.owners(actor.id()).stream().map(Employee::of).toList();
@@ -68,9 +79,14 @@ class CaseService {
                 .filter(u -> u.role() != ADMIN).map(Employee::of).toList();
     }
 
-    Detail get(Actor actor, long id) {
-        actor.require(DETECTIVE, INSPECTOR, ASSISTANT);
-        return detail(access.read(actor, id));
+    CaseView get(Actor actor, long id) {
+        actor.require(DETECTIVE, INSPECTOR, ASSISTANT, AGENT);
+        var file = access.read(actor, id);
+        if (actor.role() == AGENT) {
+            return new FieldBrief(file.id(), file.number(), file.title(), file.status(),
+                    file.priority(), file.openedAt(), file.description());
+        }
+        return detail(file);
     }
 
     @Transactional
@@ -122,6 +138,7 @@ class CaseService {
         }
         var previous = file.status();
         file.transition(request.status(), actor.id(), clock.instant());
+        if (previous == CaseFile.Status.CLOSED) events.publishEvent(new CaseReopened(actor.id(), id));
         audit.record(actor.id(), "CASE_STATUS_CHANGED", "CASE", id, Map.of("from", previous, "to", file.status()));
         events.publishEvent(new MaterialChanged(id));
         cases.flush();

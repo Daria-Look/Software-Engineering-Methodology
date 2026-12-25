@@ -21,6 +21,7 @@ const labels: Record<string, string> = {
   SCENE_UPDATED: 'Изменение места', INTERVIEW_CREATED: 'Регистрация опроса', INTERVIEW_UPDATED: 'Изменение протокола',
   GRAPH_UPDATED: 'Изменение графа', HYPOTHESIS_CREATED: 'Новая гипотеза', HYPOTHESIS_UPDATED: 'Изменение гипотезы',
   LAB_CREATED: 'Запрос экспертизы', LAB_ACCEPTED: 'Приём экспертизы в работу', LAB_COMPLETED: 'Заключение лаборатории',
+  LAB_ASSESSED: 'Заключение детектива',
   TASK_ASSIGNED: 'Назначение задачи', TASK_START: 'Начало работы', TASK_SUBMIT: 'Сдача результата',
   TASK_FAIL: 'Задача не выполнена', TASK_REASSIGN: 'Смена исполнителя', TASK_EXTEND_DEADLINE: 'Продление срока',
   TASK_CANCEL: 'Отмена задачи', TASK_OVERDUE: 'Истёк срок', TASK_REVIEW: 'Начало проверки',
@@ -46,7 +47,7 @@ function objectName(entry: AuditEntry) {
 
 function author(entry: AuditEntry) {
   if (!entry.actorId) return 'Система'
-  return [entry.actorName, '№ ' + entry.actorId].filter(Boolean).join(' · ')
+  return entry.actorName ? entry.actorName + ' (№ ' + entry.actorId + ')' : '№ ' + entry.actorId
 }
 
 export function Audit({ actor }: { actor?: string }) {

@@ -6,12 +6,12 @@ import { theoryStates } from '../model'
 import type { Analysis, Fact, NodeRef, Theory, TheoryStatus } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal } from '../ui/common'
-import { DraftNotice, FormBody } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
 import { Icon } from '../ui/Icon'
 import { key } from './layout'
 import { EdgeList, FactPicker, LinkForm, newLink } from './Links'
 
-export type Edition = { type: 'link' | 'theory'; source?: NodeRef; theoryId?: number }
+export type Edition = { type: 'link' | 'theory'; source?: NodeRef; target?: NodeRef; theoryId?: number }
 
 interface Props {
   path: string; edit: Edition; analysis: Analysis
@@ -26,7 +26,8 @@ export function GraphEditor({ path, edit, analysis, close, saved, reload }: Prop
   const { message } = useSession()
   const action = useAction()
   const theory = analysis.hypotheses.find(t => t.id === edit.theoryId)
-  const draft = useDraft(path + '/' + edit.type + '/' + (edit.theoryId ?? 'new'), {
+  const draftId = edit.target ? 'scene/' + edit.source?.id + '/' + edit.target.id : edit.theoryId ?? 'new'
+  const draft = useDraft(path + '/' + edit.type + '/' + draftId, {
     expectedVersion: analysis.version,
     version: theory?.version,
     include: edit.type === 'theory',
@@ -34,7 +35,7 @@ export function GraphEditor({ path, edit, analysis, close, saved, reload }: Prop
     confidence: theory ? String(Number((theory.confidenceLevel * 100).toFixed(2))) : '50',
     status: theory?.status ?? 'DRAFT' as TheoryStatus,
     facts: theory?.facts ?? [] as Fact[],
-    links: edit.type === 'link' ? [newLink(edit.source && key(edit.source))] : [],
+    links: edit.type === 'link' ? [newLink(edit.source && key(edit.source), edit.target && key(edit.target))] : [],
   })
   const { data, update } = draft
   const stale = data.expectedVersion !== analysis.version || data.version !== theory?.version
@@ -120,7 +121,7 @@ export function GraphEditor({ path, edit, analysis, close, saved, reload }: Prop
         </div> : <Issue error={action.error} />}
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={action.busy || stale || (!data.include && !data.links.length)}>
           {action.busy ? 'Сохранение…' : !theory && data.include ? 'Сохранить черновик' : 'Сохранить'}
         </button>

@@ -58,7 +58,7 @@ class ReportService {
         var authors = users.findAllById(visible.stream().map(Report::authorId).distinct().toList()).stream()
                 .collect(Collectors.toMap(UserAccount::id, UserAccount::fullName));
         return visible.stream().map(r -> new Item(r.id(), r.number(), r.title(), authors.get(r.authorId()),
-                r.approvedAt(), files.get(r.id()).get(0))).toList();
+                r.approvedAt(), verifiedFile(r, files))).toList();
     }
 
     public ReportDocument preview(Actor actor, long caseId, Options options) {
@@ -101,11 +101,16 @@ class ReportService {
         var file = access.read(actor, caseId);
         var report = reports.findByCaseIdAndIdAndStatus(caseId, id, Report.Status.APPROVED)
                 .filter(r -> visible(actor, file, r)).orElseThrow(() -> ApiException.missing("Отчёт не найден"));
-        var stored = attachments.list(REPORT, List.of(id)).getOrDefault(id, List.of());
-        if (stored.isEmpty() || !report.fileHash().equals(stored.get(0).sha256())) {
+        var stored = verifiedFile(report, attachments.list(REPORT, List.of(id)));
+        return attachments.download(REPORT, id, stored.id());
+    }
+
+    private AttachmentService.FileInfo verifiedFile(Report report, Map<Long, List<AttachmentService.FileInfo>> files) {
+        var stored = files.getOrDefault(report.id(), List.of());
+        if (stored.size() != 1 || !stored.get(0).sha256().equals(report.fileHash())) {
             throw ApiException.conflict("Не удалось подтвердить целостность отчёта");
         }
-        return attachments.download(REPORT, id, stored.get(0).id());
+        return stored.get(0);
     }
 
     private boolean visible(Actor actor, CaseFile file, Report report) {

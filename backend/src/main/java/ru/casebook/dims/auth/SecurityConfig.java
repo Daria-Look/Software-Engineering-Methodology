@@ -28,6 +28,8 @@ import java.util.UUID;
 @Configuration
 class SecurityConfig {
     static final String ISSUER = "casebook-holmes";
+    private static final String CONTENT_POLICY = "default-src 'self'; script-src 'self'; style-src-attr 'unsafe-inline'; "
+            + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     @Bean
     BCryptPasswordEncoder passwords() {
@@ -65,11 +67,14 @@ class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
+                .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(CONTENT_POLICY)))
                 .authorizeHttpRequests(rules -> rules
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/*.svg").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/assets/**", "/*.svg").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/**", "/actuator/metrics", "/actuator/metrics/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(resource -> resource.jwt(config -> config.jwtAuthenticationConverter(jwt -> {
@@ -79,7 +84,7 @@ class SecurityConfig {
                     if (!user.active() || !user.id().toString().equals(jwt.getSubject())) {
                         throw new InvalidBearerTokenException("Session revoked");
                     }
-                    var actor = new Actor(user.id(), user.role(), session.id(), user.version());
+                    var actor = new Actor(user.id(), user.role(), session.id(), user.version(), session.expiresAt());
                     var authority = new SimpleGrantedAuthority("ROLE_" + user.role());
                     return UsernamePasswordAuthenticationToken.authenticated(actor, null, List.of(authority));
                 })))

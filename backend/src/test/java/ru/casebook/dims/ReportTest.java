@@ -71,10 +71,4 @@ class ReportTest extends ApiTest {
         change(path + "/status", inspector.token(), Map.of("status", "IN_PROGRESS", "version", 1));
         call(get(url), inspector.token(), null, 404);
     }
-
-    private byte[] download(String url, String token) throws Exception {
-        var response = mvc.perform(get(url).header("Authorization", "Bearer " + token)).andReturn().getResponse();
-        assertThat(response.getStatus()).isEqualTo(200);
-        return response.getContentAsByteArray();
-    }
 }

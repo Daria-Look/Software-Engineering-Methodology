@@ -7,7 +7,8 @@ import { priorities, roles } from '../model'
 import type { CaseDetail, Employee, Priority } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal, Search, Wait } from '../ui/common'
-import { DraftNotice, FormBody } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody } from '../ui/fields'
+import { SuggestField } from '../ui/SuggestField'
 import { categories } from './Stamp'
 
 export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: () => void; reload?: () => void }) {
@@ -45,7 +46,7 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
   }
 
   return <Modal title={item ? 'Изменить дело' : 'Новое дело'} close={close} locked={action.busy} wide>
-    <form onSubmit={event => { event.preventDefault(); action.run(save) }}>
+    <form className="case-form" onSubmit={event => { event.preventDefault(); action.run(save) }}>
       <FormBody busy={action.busy}>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Карточка изменилась. Сверьте данные с последней версией.
@@ -64,11 +65,8 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
               <Choices options={priorities} />
             </select>
           </label>
-          <label>Категория
-            <input list="categories" maxLength={80} value={data.category} placeholder="Другое"
-              onChange={event => update({ category: event.target.value })} />
-            <datalist id="categories">{[...categories.keys()].map(name => <option key={name}>{name}</option>)}</datalist>
-          </label>
+          <SuggestField label="Категория" choices={[...categories.keys()]} maxLength={80}
+            value={data.category} placeholder="Другое" onChange={category => update({ category })} />
           <label>Ответственный
             <select required value={data.responsibleUserId} onChange={event => update({ responsibleUserId: Number(event.target.value) })}>
               <option value="">Выберите сотрудника</option>
@@ -96,7 +94,7 @@ export function CaseEditor({ file, close, reload }: { file?: CaseDetail; close: 
         <Issue error={action.error} retry={action.issue?.status === 409 ? reload : undefined} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" disabled={action.busy} onClick={close}>Отмена</button>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
         <button className="primary" disabled={action.busy || !people || stale}>
           {action.busy ? 'Сохранение…' : item ? 'Сохранить' : 'Создать дело'}
         </button>

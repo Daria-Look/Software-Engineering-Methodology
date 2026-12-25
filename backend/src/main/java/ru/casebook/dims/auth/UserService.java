@@ -1,5 +1,6 @@
 package ru.casebook.dims.auth;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.casebook.dims.api.ApiException;
@@ -26,10 +27,11 @@ class UserService {
     private final AuthService auth;
     private final AuditService audit;
     private final NotificationService notices;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     UserService(UserRepository users, RoleRepository roles, CaseRepository cases, CaseAccess access, AuthService auth,
-                AuditService audit, NotificationService notices, Clock clock) {
+                AuditService audit, NotificationService notices, ApplicationEventPublisher events, Clock clock) {
         this.users = users;
         this.roles = roles;
         this.cases = cases;
@@ -37,6 +39,7 @@ class UserService {
         this.auth = auth;
         this.audit = audit;
         this.notices = notices;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -69,11 +72,15 @@ class UserService {
         validate(input.role(), input.caseIds());
         boolean roleChanged = target.role() != input.role();
         if (!roleChanged && access.grants(id).equals(input.caseIds())) return details(id);
+        boolean wasAnalyst = target.role() == Role.LAB_ANALYST;
         access.replaceGrants(admin, id, input.caseIds());
         target.assign(roles.findByName(input.role()), clock.instant());
         if (roleChanged) auth.revoke(id);
         changed(admin, target, input.caseIds());
         users.flush();
+        if (wasAnalyst) {
+            events.publishEvent(new AnalystAccessChanged(admin.id(), id, roleChanged ? Set.of() : input.caseIds()));
+        }
         return details(id);
     }
 
@@ -83,6 +90,9 @@ class UserService {
         target.block();
         auth.revoke(id);
         audit.record(admin.id(), "USER_BLOCKED", "USER", id);
+        if (target.role() == Role.LAB_ANALYST) {
+            events.publishEvent(new AnalystAccessChanged(admin.id(), id, Set.of()));
+        }
     }
 
     private UserAccount editable(Actor admin, long id, long version) {

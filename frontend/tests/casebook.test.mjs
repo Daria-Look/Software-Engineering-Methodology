@@ -1,108 +1,17 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, test } from 'node:test'
-import { Builder, By, Key, error, until } from 'selenium-webdriver'
-import chrome from 'selenium-webdriver/chrome.js'
-import firefox from 'selenium-webdriver/firefox.js'
-
-const site = new URL(process.env.DIMS_SITE_URL || 'http://127.0.0.1:5173/')
-const browser = process.env.DIMS_BROWSER || 'chrome'
-if (!['localhost', '127.0.0.1', '[::1]'].includes(site.hostname)) {
-  throw new Error('Для браузерных тестов нужен локальный сервер')
-}
-if (!process.env.DIMS_SAMPLE_PASSWORD || !process.env.DIMS_ADMIN_PASSWORD) {
-  throw new Error('Укажите DIMS_SAMPLE_PASSWORD и DIMS_ADMIN_PASSWORD для базы с примерами дел')
-}
-
-let driver
-beforeEach(async () => {
-  const builder = new Builder().forBrowser(browser)
-  if (browser === 'chrome') {
-    const options = new chrome.Options().addArguments('--headless', '--lang=ru')
-    if (process.env.CHROME_BIN) options.setChromeBinaryPath(process.env.CHROME_BIN)
-    builder.setChromeOptions(options)
-  } else if (browser === 'firefox') {
-    const options = new firefox.Options().addArguments('-headless').setPreference('intl.accept_languages', 'ru')
-    if (process.env.FIREFOX_BIN) options.setBinary(process.env.FIREFOX_BIN)
-    builder.setFirefoxOptions(options)
-  } else {
-    throw new Error('Допустимые значения DIMS_BROWSER — chrome и firefox')
-  }
-  driver = await builder.build()
-  await driver.manage().window().setRect({ width: 1366, height: 900 })
-  await driver.get(site.href)
-})
-
-afterEach(async () => {
-  await driver?.quit()
-  driver = undefined
-})
-
-const timeout = 10000
-const all = selector => driver.findElements(By.css(selector))
-
-async function visible(selector) {
-  return driver.wait(async () => {
-    const [element] = await all(selector)
-    if (!element) return false
-    try {
-      return await element.isDisplayed() && element
-    } catch (reason) {
-      if (reason instanceof error.StaleElementReferenceError) return false
-      throw reason
-    }
-  }, timeout, selector)
-}
-
-async function click(selector) {
-  await (await visible(selector)).click()
-}
-
-async function login(username) {
-  const password = username === 'admin' ? process.env.DIMS_ADMIN_PASSWORD : process.env.DIMS_SAMPLE_PASSWORD
-  await (await visible('[name=login]')).sendKeys(username)
-  await (await visible('[name=password]')).sendKeys(password, Key.ENTER)
-  await visible('nav.sections')
-}
-
-async function logout() {
-  await click('.tools .profile')
-  await click('dialog .dialog-actions .link')
-  await visible('[name=login]')
-}
-
-async function phone() {
-  if (browser === 'chrome') {
-    await driver.sendDevToolsCommand('Emulation.setDeviceMetricsOverride', {
-      width: 360, height: 800, mobile: true, deviceScaleFactor: 1,
-    })
-  } else {
-    // У настольного Firefox есть минимальная ширина окна.
-    const frame = await driver.executeScript(() => {
-      const frame = document.createElement('iframe')
-      frame.style.border = '0'
-      frame.width = '360'
-      frame.height = '800'
-      frame.src = location.href
-      document.body.replaceChildren(frame)
-      return frame
-    })
-    await driver.switchTo().frame(frame)
-  }
-  await driver.wait(() => driver.executeScript('return innerWidth === 360'), timeout, 'Ширина страницы 360 px')
-  await visible('main')
-}
-
-async function checkWidth() {
-  const overflows = await driver.executeScript('return document.documentElement.scrollWidth > innerWidth')
-  assert.equal(overflows, false, 'Страница выходит за границы экрана')
-}
+import { test } from 'node:test'
+import { By, Key, until } from 'selenium-webdriver'
+import { all, checkTargets, click, driver, login, logout, phone, timeout, visible } from './browser.mjs'
 
 const firstCase = 'Этюд в багровых тонах'
 
 test('детектив находит дело и открывает улику на графе с телефона', async () => {
   await phone()
+  await visible('[name=login]')
+  await checkTargets()
   await login('holmes')
   await visible('.subject a')
+  await checkTargets()
   await (await visible('.registry-tools input[type=search]')).sendKeys('Этюд')
   await driver.wait(async () => (await all('.subject a')).length === 1, timeout)
   const link = await visible('.subject a')
@@ -110,7 +19,7 @@ test('детектив находит дело и открывает улику 
   assert.equal(await link.getCssValue('text-decoration-line'), 'underline')
   await link.click()
   await visible('.case-summary')
-  await checkWidth()
+  await checkTargets()
   const actions = await all('.case-summary .actions a')
   assert.equal(actions.length, 4)
   const sizes = await Promise.all(actions.map(button => button.getRect()))
@@ -121,7 +30,7 @@ test('детектив находит дело и открывает улику 
   assert.ok(sizes[2].y > sizes[0].y)
   await click('.tile[href$="/graph"]')
   await visible('.node.PERSON')
-  await checkWidth()
+  await checkTargets()
   const before = await (await visible('.board-controls span')).getText()
   await click('[aria-label="Приблизить"]')
   await driver.wait(async () => (await (await visible('.board-controls span')).getText()) !== before, timeout)
@@ -129,8 +38,70 @@ test('детектив находит дело и открывает улику 
   await click('.node.EVIDENCE')
   await click('.node-detail a[href*="/evidence/"]')
   await visible('dialog .dialog-content')
-  await checkWidth()
+  await checkTargets()
+  const [edit, request] = await Promise.all((await all('dialog .dialog-actions > *')).map(el => el.getRect()))
+  assert.equal(edit.y, request.y)
+  assert.equal(edit.height, request.height)
+  assert.ok(Math.abs(edit.width - request.width) <= 1)
   await click('.dialog-heading button')
+  await logout()
+})
+
+test('на ширине 360 px доступны действия, вкладки и формы детектива', async () => {
+  await phone()
+  await login('holmes')
+  await click('.register-head button.primary')
+  await click('dialog details summary')
+  await checkTargets()
+  const close = async () => {
+    await click('.dialog-heading button')
+    await driver.wait(async () => !(await all('dialog[open]')).length, timeout)
+  }
+  await close()
+  await (await driver.wait(until.elementLocated(By.linkText(firstCase)), timeout)).click()
+  await visible('.case-summary')
+  const base = await driver.getCurrentUrl()
+  const overview = async () => {
+    await driver.get(base)
+    await visible('.case-summary')
+  }
+  for (const section of ['tasks', 'labs', 'materials', 'evidence']) {
+    await click('.tile[href$="/' + section + '"]')
+    await visible('tbody a')
+    await checkTargets()
+    await click('tbody a')
+    await visible('dialog .dialog-content')
+    await checkTargets()
+    await close()
+    await overview()
+  }
+  for (const section of ['tasks', 'labs', 'evidence']) {
+    await click('.case-summary a[href$="/' + section + '/new"]')
+    await visible('dialog textarea')
+    await checkTargets()
+    await close()
+    await overview()
+  }
+  await click('.tile[href$="/reports"]')
+  await visible('.report-controls')
+  await checkTargets()
+  await overview()
+  await click('.tile[href$="/graph"]')
+  await visible('.node')
+  await click('.more-actions')
+  await checkTargets()
+  await click('#graph-actions .primary')
+  await visible('dialog textarea')
+  await checkTargets()
+  await close()
+  await click('.bell')
+  await visible('.inbox')
+  await checkTargets()
+  await close()
+  await click('.tools .profile')
+  await visible('dialog .dialog-actions')
+  await checkTargets()
+  await close()
   await logout()
 })
 
@@ -164,14 +135,14 @@ test('агент видит свои задания, лаборант — зап
   assert.equal((await all('nav a[href="#/cases"]')).length, 0)
   await click('.records tbody a')
   await visible('dialog .work-title')
-  await checkWidth()
+  await checkTargets()
   await click('.dialog-heading button')
   await logout()
   await login('stafford')
   assert.match(await (await visible('.records tbody')).getText(), /Химический анализ/)
   await click('.records tbody a')
   assert.match(await (await visible('dialog .dialog-content')).getText(), /сорт табака/)
-  await checkWidth()
+  await checkTargets()
   await click('.dialog-heading button')
   await logout()
 })
@@ -189,12 +160,23 @@ test('ассистент и инспектор видят разные дейс�
 })
 
 test('администратор открывает событие в журнале и карточку сотрудника', async () => {
+  await phone()
   await login('admin')
   await visible('.records tbody')
+  await checkTargets()
+  await click('a[href="#/users/new"]')
+  await visible('dialog input')
+  await checkTargets()
+  await click('.dialog-heading button')
   await click('nav a[href="#/audit"]')
+  await visible('.records tbody button')
+  await checkTargets()
   await click('.records tbody button')
+  await visible('dialog a[href^="#/users/"]')
+  await checkTargets()
   await click('dialog a[href^="#/users/"]')
   await visible('dialog .work-title .status')
+  await checkTargets()
   await click('.dialog-heading button')
   await logout()
 })

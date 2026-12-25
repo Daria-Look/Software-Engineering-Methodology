@@ -1,6 +1,7 @@
 package ru.casebook.dims.cases;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -32,10 +33,15 @@ class CaseController {
     }
     record Row(long id, String number, String title, CaseFile.Status status, Priority priority, Instant openedAt,
                Employee responsible, String category) {}
+    sealed interface CaseView permits Detail, FieldBrief {}
+    record FieldBrief(long id, String number, String title, CaseFile.Status status, Priority priority,
+                      Instant openedAt, String description) implements CaseView {}
     record Detail(Row summary, String description, long createdBy, Instant closedAt, Long closedBy,
                   long version, List<Employee> members, long openTasks, long openLabs,
-                  long taskCount, long labCount, long evidenceCount) {}
+                  long taskCount, long labCount, long evidenceCount) implements CaseView {}
     record Registry(PageResult<Row> cases, Map<String, Long> totals) {}
+    record SearchResult(long caseId, String caseNumber, String caseTitle, String kind, long id,
+                        String label, String excerpt, boolean related) {}
     record StatusChange(@NotNull CaseFile.Status status, @NotNull Long version, boolean confirmPending) {}
 
     @GetMapping
@@ -49,6 +55,14 @@ class CaseController {
         return service.list(actor, q, priority, owner, status, page, size);
     }
 
+    @GetMapping("/search")
+    PageResult<SearchResult> search(@AuthenticationPrincipal Actor actor,
+                                    @RequestParam @NotBlank @Size(max = 250) String q,
+                                    @RequestParam(defaultValue = "0") int page,
+                                    @RequestParam(defaultValue = "20") int size) {
+        return service.search(actor, q, page, size);
+    }
+
     @GetMapping("/owners")
     List<Employee> owners(@AuthenticationPrincipal Actor actor) {
         return service.owners(actor);
@@ -60,7 +74,7 @@ class CaseController {
     }
 
     @GetMapping("/{id}")
-    Detail get(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
+    CaseView get(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
         return service.get(actor, id);
     }
 

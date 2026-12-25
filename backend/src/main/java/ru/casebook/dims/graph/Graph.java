@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 
 public record Graph(long version, List<Node> nodes, List<Edge> relationships, int total, int page, int limit) {
-    public enum Type { CASE, EVIDENCE, PERSON, LOCATION, INTERVIEW, HYPOTHESIS }
+    public enum Type { CASE, EVIDENCE, PERSON, LOCATION, INTERVIEW, HYPOTHESIS, TASK, LAB }
     public enum FactRole { SUPPORTS, REFUTES }
     public enum State { DRAFT, ACTIVE, CONFIRMED, REJECTED }
 

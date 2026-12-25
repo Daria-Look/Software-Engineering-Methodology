@@ -42,7 +42,7 @@ export function EvidencePage({ file, selected, caseId }: { file?: CaseDetail; se
       return <Modal title="Выберите дело" close={close}>
         <div className="dialog-content stack">
           {[...parents.values()].map(entry => <a key={entry.id} className="button"
-            href={'#/field/new/' + entry.id}>№ {entry.number} · {entry.title}</a>)}
+            href={'#/field/new/' + entry.id}>№ {entry.number} «{entry.title}»</a>)}
           {!parents.size && <Empty title="Нет открытых дел с вашими поручениями" />}
         </div>
       </Modal>
@@ -52,7 +52,7 @@ export function EvidencePage({ file, selected, caseId }: { file?: CaseDetail; se
         reload={state.reload} saved={result => { edit(false); state.reload(); go(path + '/' + result.id) }} />
     }
     if (item) return <EvidenceDetails item={item} close={close} members={file?.members ?? []}
-      edit={writable ? () => edit(true) : undefined} />
+      caseNumber={file?.summary.number ?? parent?.number} edit={writable ? () => edit(true) : undefined} />
     if (state.loading) return null
     return <Modal title="Улика недоступна" close={close}>
       <div className="dialog-content">Проверьте доступ к делу и статус поручения.</div>
@@ -73,7 +73,7 @@ export function EvidencePage({ file, selected, caseId }: { file?: CaseDetail; se
     {!rows ? <Wait state={state} /> : !rows.length ? <Empty title={kind || term ? 'Улики не найдены' : 'Улик пока нет'} /> :
       <RecordTable items={rows} label={title} columns={['Улика', 'Тип', 'Важность', 'Статус', 'Обнаружена']}
         render={entry => [
-          <RecordTitle href={path + '/' + entry.id} subtitle={entry.inventoryNumber + (entry.files.length ? ' · Вложений ' + entry.files.length : '')}>
+          <RecordTitle href={path + '/' + entry.id} subtitle={entry.inventoryNumber + (entry.files.length ? ', файлов ' + entry.files.length : '')}>
             {entry.title}</RecordTitle>,
           evidenceTypes[entry.type], <PriorityMark level={entry.importance} feminine />,
           <Status code={entry.status}>{evidenceStates[entry.status]}</Status>, <time>{dateTime(entry.foundAt)}</time>,

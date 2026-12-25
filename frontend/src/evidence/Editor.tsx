@@ -7,7 +7,7 @@ import { evidenceTypes } from '../model'
 import type { CaseOption, Evidence, Priority } from '../model'
 import { useSession } from '../session'
 import { Choices, Issue, Modal } from '../ui/common'
-import { DraftNotice, FormBody, FilePicker, LocationInput } from '../ui/fields'
+import { CancelEdit, DraftNotice, FormBody, FilePicker, LocationInput } from '../ui/fields'
 
 type Props = {
   parent: CaseOption
@@ -32,6 +32,7 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
   const stale = item && data.version !== item.version
 
   async function submit() {
+    if (!draft.filesReady || stale) return
     const path = '/cases/' + parent.id + '/evidence'
     const body = { ...data, coordinates: parseCoordinates(data.coordinates),
       foundAt: item && data.foundAt === localInput(item.foundAt) ? item.foundAt : localInstant(data.foundAt) }
@@ -50,7 +51,7 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
   return <Modal title={item ? 'Изменить улику ' + item.inventoryNumber : 'Новая улика'} close={close} locked={action.busy} wide>
     <form onSubmit={event => { event.preventDefault(); action.run(submit) }}>
       <FormBody busy={action.busy}>
-        <div className="muted">Дело № {parent.number} · {parent.title}</div>
+        <div className="muted">Дело № {parent.number} «{parent.title}»</div>
         <DraftNotice draft={draft} />
         {stale && <div className="notice caution">Улику уже изменили. Сохраните нужные фрагменты перед сбросом черновика.
           <button type="button" className="link" onClick={draft.discard}>Загрузить с сервера</button>
@@ -88,8 +89,8 @@ export function EvidenceEditor({ parent, item, saved, close, reload }: Props) {
         <Issue error={action.error} retry={action.issue?.status === 409 ? reload : undefined} />
       </FormBody>
       <div className="dialog-actions">
-        <button type="button" onClick={close} disabled={action.busy}>Отмена</button>
-        <button className="primary" disabled={action.busy || stale || !!draft.missing.length}>
+        <CancelEdit busy={action.busy} discard={draft.discard} close={close} />
+        <button className="primary" disabled={action.busy || stale || !draft.filesReady}>
           {action.busy ? 'Сохранение…' : item ? 'Сохранить' : 'Зарегистрировать'}
         </button>
       </div>

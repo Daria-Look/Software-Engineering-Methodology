@@ -13,6 +13,15 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "test:browser": "node --test tests/*.test.mjs",
+    "test:coverage": "node --test tests/coverage.mjs",
+    "test:interface": "node --test tests/interface.mjs",
+    "test:workflow": "node --test tests/workflow.mjs",
+    "test:materials": "node --test tests/materials.mjs",
+    "test:permissions": "node --test tests/permissions.mjs",
+    "test:mobile": "node --test tests/mobile.mjs",
+    "test:revisions": "node --test tests/revisions.mjs",
+    "test:performance": "node --test tests/performance.mjs",
+    "test:recovery": "node --test tests/recovery.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -26,6 +35,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "selenium-webdriver": "4.55.0",
+    "source-map-js": "1.3.0",
     "typescript": "7.1.2",
     "vite": "8.4.5",
     "vitest": "5.1.2"

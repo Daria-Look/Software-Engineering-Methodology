@@ -7,6 +7,7 @@ import type { CaseDetail } from '../model'
 import { useSession } from '../session'
 import { Avatar, Issue, Modal, PriorityMark, Status } from '../ui/common'
 import { Icon } from '../ui/Icon'
+import { LabRequestLink } from '../work/LabCreator'
 import { Stamp } from './Stamp'
 import type { StampName } from './Stamp'
 import { CaseEditor } from './CaseEditor'
@@ -35,7 +36,7 @@ function ChangeStatus({ file, reload, close }: Props & { close: () => void }) {
 
   return <Modal title={closed ? 'Возобновить расследование?' : 'Закрыть дело?'} close={close} locked={action.busy}>
     <div className="dialog-content stack">
-      <strong>№ {summary.number} · {summary.title}</strong>
+      <strong>№ {summary.number} «{summary.title}»</strong>
       {closed ? <p>Участники снова смогут редактировать материалы и выполнять задачи.</p> :
         <p>Материалы дела останутся доступны для чтения. Чтобы внести изменения, придётся возобновить расследование.</p>}
       {!closed && tasks + labs > 0 && <>
@@ -110,9 +111,7 @@ export function CaseOverview({ file, reload }: Props) {
       {contribute && <div className="actions">
         <a className="button primary" href={href + '/evidence/new'}><Icon name="plus" />Добавить улику</a>
         <a className="button" href={href + '/tasks/new'}>Назначить задачу</a>
-        <a className="button" href={href + '/labs/new'}>
-          <span className="lab-caption">Запросить экспертизу</span><span className="lab-short">На экспертизу</span>
-        </a>
+        <LabRequestLink caseId={row.id} />
         {user.role === 'DETECTIVE' && <a className="button" href={href + '/graph'}>Граф связей</a>}
       </div>}
     </div>
@@ -120,7 +119,7 @@ export function CaseOverview({ file, reload }: Props) {
       {tiles.map(([target, icon, name, subtitle]) => <a key={target} className="card tile" href={href + '/' + target}>
         <Stamp icon={icon} />
         <div><strong>{name}</strong><small>{subtitle}</small></div>
-        <Icon name="right" size={18} />
+        <Icon name="right" />
       </a>)}
     </div>
     {panel === 'edit' && <CaseEditor file={file} reload={reload} close={close} />}
@@ -130,7 +129,8 @@ export function CaseOverview({ file, reload }: Props) {
         {file.members.map(person => <div key={person.id} className="identity">
           <Avatar name={person.fullName} />
           <div>{person.fullName}<div className="muted">{roles[person.role]}
-            {row.responsible.id === person.id && ' · Ответственный'}{!person.active && ' · Доступ закрыт'}
+            {row.responsible.id === person.id && ' (ответственный за дело)'}
+            {!person.active && <div className="danger">Доступ закрыт</div>}
           </div></div>
         </div>)}
         {!closed && user.role === 'DETECTIVE' && row.responsible.id === user.id &&
