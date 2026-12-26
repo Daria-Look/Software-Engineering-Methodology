@@ -84,7 +84,7 @@ class GraphTest extends ApiTest {
         var hits = search("Генри", detective);
         assertThat(hits.path("total").asInt()).isEqualTo(3);
         assertThat(hits.at("/items/2/kind").asText()).isEqualTo("EVIDENCE");
-        assertThat(hits.at("/items/2/excerpt").asText()).isEqualTo("Владеет · Генри");
+        assertThat(hits.at("/items/2/excerpt").asText()).isEqualTo("Владеет: Генри");
         assertThat(hits.at("/items/2/related").asBoolean()).isTrue();
         assertThat(call(get("/api/cases/search").param("q", "Владеет"), detective.token(), null, 200)
                 .path("total").asInt()).isEqualTo(2);

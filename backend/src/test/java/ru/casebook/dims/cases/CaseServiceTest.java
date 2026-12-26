@@ -75,7 +75,7 @@ class CaseServiceTest {
         when(hit.getKind()).thenReturn("EVIDENCE");
         when(hit.getId()).thenReturn(12L);
         when(hit.getLabel()).thenReturn("Записка");
-        when(hit.getExcerpt()).thenReturn("Найдена · Вокзал");
+        when(hit.getExcerpt()).thenReturn("Найдена: Вокзал");
         when(hit.isRelated()).thenReturn(true);
         when(hit.getTotal()).thenReturn(11L);
         when(cases.materials(1, "Вокзал", 10, 10)).thenReturn(List.of(hit));
@@ -83,7 +83,7 @@ class CaseServiceTest {
         var result = service.search(actor, "  Вокзал ", 1, 10);
         assertThat(result.total()).isEqualTo(11);
         assertThat(result.items()).containsExactly(new CaseController.SearchResult(9, "2026-9",
-                "Пропажа", "EVIDENCE", 12, "Записка", "Найдена · Вокзал", true));
+                "Пропажа", "EVIDENCE", 12, "Записка", "Найдена: Вокзал", true));
         assertThatThrownBy(() -> service.search(actor(2, AGENT), "Вокзал", 0, 10)).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.search(actor, "Вокзал", 0, 101)).isInstanceOf(ApiException.class);
         verify(cases).materials(1, "Вокзал", 10, 10);
