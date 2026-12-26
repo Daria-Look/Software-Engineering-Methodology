@@ -38,7 +38,7 @@
 .mast .wrap, .sections, .sections a, .brand, .tools, .profile { display: flex; align-items: center }
 .mast { border-bottom: 1px solid var(--light); box-shadow: inset 0 -1px var(--edge), 0 1px var(--shade) }
 .mast .wrap { min-height: 74px; gap: 4% }
-.mast :focus-visible { outline-color: var(--gold); outline-offset: -2px }
+.mast :is(.wrap, .sections, .tools) > :focus-visible { outline-color: var(--gold); outline-offset: -2px }
 .brand { color: #fff; gap: 10px; text-decoration: none; font: bold italic 24px/1.1 var(--serif); letter-spacing: -.03em; min-height: 44px; white-space: nowrap }
 .brand img { image-rendering: pixelated }
 .mast svg { flex: none }
@@ -46,13 +46,12 @@
 .sections a { gap: 9px; color: white; font-size: 14px; align-self: stretch; padding-bottom: 2px }
 .sections a:is(:hover, [aria-current]) { color: var(--gold) }
 .tools { margin-left: auto; gap: 4px }
-.tools .icon-button { min-width: 44px }
-.mast .tools button:is(:hover, :focus-visible) { box-shadow: inset 1px 1px #ffffff80, inset -1px -1px #0007 }
-.mast .tools button:active { background: #0004; box-shadow: inset -1px -1px #ffffff80, inset 1px 1px #0007 }
-.tools .icon-button:focus-visible { outline-offset: -4px }
-.mast button { color: #fff }
-.mast button:hover { background: #ffffff19 }
-.mast .icon-button, .profile { box-shadow: none }
+.tools > button { color: #fff; box-shadow: none }
+.tools > button:hover { background: #ffffff19 }
+.tools > button:is(:hover, :focus-visible) { box-shadow: inset 1px 1px #ffffff80, inset -1px -1px #0007 }
+.tools > button:active { background: #0004; box-shadow: inset -1px -1px #ffffff80, inset 1px 1px #0007 }
+.tools > .icon-button { min-width: 44px }
+.tools > .icon-button:focus-visible { outline-offset: -4px }
 .mast .dock-profile { background: transparent }
 .bell { position: relative }
 .bell span { position: absolute; top: 1px; right: 0; min-width: 16px; line-height: 14px; padding-inline: 2px; background: #ad0909; border: 1px solid white; color: white; font: bold 11px/14px Arial, sans-serif }
