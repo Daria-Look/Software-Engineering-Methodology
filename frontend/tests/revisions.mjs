@@ -4,6 +4,27 @@ import { Key } from 'selenium-webdriver'
 import { all, click, driver, login, logout, timeout, visible } from './browser.mjs'
 import { api, choose, dismiss, openCase, session, submit, team, textIn, type } from './scenario.mjs'
 
+async function checkInboxContrast() {
+  const ratios = await driver.executeScript(() => {
+    function luminance(rgb) {
+      const [r, g, b] = rgb.match(/\d+/g).map(channel => {
+        const c = Number(channel) / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    return ['.inbox button.link', '.notification.unread span', '.notification.unread small'].map(selector => {
+      const el = document.querySelector(selector)
+      let background = el
+      while (getComputedStyle(background).backgroundColor === 'rgba(0, 0, 0, 0)') background = background.parentElement
+      const fg = luminance(getComputedStyle(el).color)
+      const bg = luminance(getComputedStyle(background).backgroundColor)
+      return [selector, (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)]
+    })
+  })
+  for (const [selector, ratio] of ratios) assert.ok(ratio >= 4.5, `${selector}: контраст ${ratio.toFixed(2)}`)
+}
+
 async function moveNode() {
   const node = await visible('.node.CASE')
   const x = () => driver.executeScript(el => parseFloat(el.style.left), node)
@@ -65,9 +86,18 @@ test('две версии графа, закрытие с поручением �
 
   await login(AGENT.login)
   await click('.bell')
+  await visible('.notification.unread')
+  await checkInboxContrast()
+  await dismiss()
+  await click('[aria-label="Тёмная тема"]')
+  await visible('html[data-theme=dark]')
+  await click('.bell')
+  await visible('.notification.unread')
+  await checkInboxContrast()
   await click('.inbox button.link')
   await driver.wait(async () => (await all('.notification.unread')).length === 0, timeout)
   await dismiss()
+  await click('[aria-label="Светлая тема"]')
   const task = await api(path + '/tasks', detective, { title: 'Сверить ключи', description: 'Опросить сторожа',
     priority: 'HIGH', assigneeId: AGENT.id, deadline: '2035-09-10T11:00:00Z' })
   await textIn('.bell', '1')
